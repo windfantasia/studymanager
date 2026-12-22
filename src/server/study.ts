@@ -1,3 +1,4 @@
+import { balance, records } from './rewards.ts'
 import { accounts, hasLegacy } from './accounts.ts'
 import { seoulDay } from '../shared/calendar.ts'
 import { DatabaseSync } from 'node:sqlite'
@@ -7,7 +8,7 @@ import { transitions, type Task, type User, type Dashboard, type DeletedTask, ty
 export function openStudy(path: string) {
   const db = new DatabaseSync(path)
   db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000')
-  for (const file of ['001.sql', '002.sql', '003.sql', '004.sql', '005.sql', '006.sql', '007.sql']) {
+  for (const file of ['001.sql', '002.sql', '003.sql', '004.sql', '005.sql', '006.sql', '007.sql', '008.sql']) {
     db.exec(readFileSync(new URL('../../migrations/' + file, import.meta.url), 'utf8'))
   }
   return db
@@ -25,10 +26,11 @@ export function dashboard(db: DatabaseSync, user: User, selected?:string): Dashb
   const childId = user.role === 'child' ? user.id : user.role === 'parent'
     ? children.find(a => a.id === selected)?.id ?? children[0]?.id ?? (selected === undefined ? 'child' : '') : ''
   const name = String(db.prepare('SELECT name FROM accounts WHERE id=?').get(user.id)?.name ?? '')
-  const tasks = db.prepare(`SELECT t.id, m.id materialId, si.series, si.weekdays, si.until_day untilDay, m.subject, m.book, title, day, points, state, version,
+  const tasks = db.prepare(`SELECT t.id, n.body note, c.at approvedAt, m.id materialId, si.series, si.weekdays, si.until_day untilDay, m.subject, m.book, title, day, points, state, version,
     coalesce(sum(ended-started),0) elapsed,
     max(CASE WHEN ended IS NULL THEN started END) started
     FROM tasks t LEFT JOIN sessions s ON s.task=t.id
+    LEFT JOIN notes n ON n.task=t.id LEFT JOIN credits c ON c.task=t.id
     LEFT JOIN plan_tasks pt ON pt.task=t.id
     LEFT JOIN plan_materials pm ON pm.plan=pt.plan
     LEFT JOIN schedule_items si ON si.task=t.id
@@ -37,17 +39,13 @@ export function dashboard(db: DatabaseSync, user: User, selected?:string): Dashb
     AND NOT EXISTS (SELECT 1 FROM deleted_tasks d WHERE d.task=t.id)
     GROUP BY t.id ORDER BY day,t.id`)
     .all(user.family, childId) as unknown as Task[]
-  const row = db.prepare(`SELECT coalesce(sum(amount),0) balance FROM credits c
-    JOIN tasks t ON t.id=c.task WHERE family=? AND child=?
-    AND NOT EXISTS (SELECT 1 FROM deleted_tasks d WHERE d.task=t.id)`)
-    .get(user.family, childId)!
   const materials = user.role === 'parent' ? db.prepare(
     'SELECT id, subject, book FROM materials WHERE family=? AND archived=0 ORDER BY subject, book'
   ).all(user.family) as unknown as Material[] : []
   const deleted = user.role === 'parent' ? db.prepare(`
     SELECT t.id,title,day,version,state,points,si.series FROM tasks t JOIN deleted_tasks d ON t.id=d.task LEFT JOIN schedule_items si ON si.task=t.id
     WHERE family=? AND child=? ORDER BY d.deleted_at DESC,t.id DESC`).all(user.family,childId) as unknown as DeletedTask[] : []
-  return { name, accounts:list, childId, legacy:user.role !== 'child' && hasLegacy(db), role: user.role, tasks, materials, deleted, balance: Number(row.balance), now: Date.now() }
+  return { name, accounts:list, childId, legacy:user.role !== 'child' && hasLegacy(db), role: user.role, tasks, materials, deleted, ...records(db,user.family,childId), now: Date.now() }
 }
 
 // Called inside the task transition transaction after role, version and trash checks.
@@ -82,6 +80,15 @@ export function change(db: DatabaseSync, user: User, id: number, version: number
       return 200
     }
     if (trash) {
+      if(task.state==='done') {
+        const credit=db.prepare('SELECT amount FROM credits WHERE task=?').get(id)
+        if(!credit) return 409
+        const restore=action==='restore'
+        const amount=Number(credit.amount)*(restore?1:-1)
+        if(!restore && balance(db,user.family,String(task.child))+amount<0) return 422
+        db.prepare('INSERT INTO ledger(family,child,amount,reason,at,task) VALUES(?,?,?,?,?,?)')
+          .run(user.family,task.child,amount,(restore?'적립 복원 · ':'적립 취소 · ')+task.title,now,id)
+      }
       if (action === 'restore') {
         db.prepare('DELETE FROM deleted_tasks WHERE task=?').run(id)
       } else {

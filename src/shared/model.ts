@@ -2,6 +2,7 @@ export type User = { family: string; id: string; role: 'admin' | 'parent' | 'chi
 export type Account = Pick<User,'id'|'role'> & {username:string; name:string; enabled:number}
 export type Material = { id: number; subject: string; book: string }
 export type Task = {
+  note?:string; approvedAt?:number
   materialId?: number | null; series?: string | null; weekdays?: string | null; untilDay?: string | null
   subject: string | null; book: string | null
   id: number; title: string; day: string; points: number; version: number
@@ -9,7 +10,12 @@ export type Task = {
   elapsed: number; started: number | null
 }
 export type DeletedTask = Pick<Task, 'id' | 'title' | 'day' | 'version' | 'state' | 'points' | 'series'>
-export type Dashboard = { name:string; accounts:Account[]; legacy:boolean; childId:string; deleted: DeletedTask[]; role: User['role']; tasks: Task[]; materials: Material[]; balance: number; now: number }
+type Reward = {id:number;name:string;price:number}
+export type Dashboard = {
+  ledger:{amount:number;reason:string;at:number}[]
+  rewards:Reward[]
+  requests:(Reward & {reward:number;status:'pending'|'accept'|'reject';at:number})[]
+  name:string; accounts:Account[]; legacy:boolean; childId:string; deleted: DeletedTask[]; role: User['role']; tasks: Task[]; materials: Material[]; balance: number; now: number }
 export const transitions = {
   start: { role: 'child', from: ['ready', 'retry'], to: 'active' },
   submit: { role: 'child', from: ['active'], to: 'pending' },

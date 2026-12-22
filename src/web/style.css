@@ -205,3 +205,22 @@ textarea {font:inherit;width:100%;display:block;margin-top:6px;border:1px solid 
 .taskTools button {width:auto;min-width:74px;background:#eaf3ef;color:#164e43;margin-top:14px;padding:10px}
 .repeatTag {font-size:14px;color:#166553}
 .settingsPanel p {overflow-wrap:anywhere}
+
+.recordTabs {display:flex;gap:4px;padding:0 12px 12px}
+.recordTabs button {padding:12px 2px;font-size:14px;word-break:keep-all}
+.recordBody {padding:4px 18px 18px;overflow-wrap:anywhere}
+.recordBody h3 {font-size:17px;margin:14px 0 8px}
+.recordBody p,.memo {font-size:15px;color:#44635b}
+.recordBody label {margin:8px 0 16px}
+.recordBody progress {width:100%;accent-color:#166553}
+.history {max-height:320px;overflow:auto}
+.entry {display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #e5ebe8;padding:12px 0}
+.entry b,.entry button {width:auto;flex:none}
+.entry button,.order button {padding:10px 14px;font-size:15px}
+.recordBody small {display:block;color:#526e65}
+.order,.memo {padding:14px;background:#edf5f0;border-radius:14px;margin:8px 0}
+.order .row {margin-top:10px}
+.memo {white-space:pre-wrap;overflow-wrap:anywhere}
+.note {margin:12px 0}
+.note summary {padding:12px 16px;font-size:15px}
+.note textarea {margin-bottom:8px}

@@ -1,3 +1,4 @@
+import { Records, StudyNote } from './Records.tsx'
 import { Accounts, Password, ParentSettings } from './Accounts.tsx'
 import { Week } from './Week.tsx'
 import { Materials } from './Materials.tsx'
@@ -71,6 +72,10 @@ function App() {
         setView(next)
         setError('')
         return true
+      } else if (response.status===422) {
+        setError('보유 포인트가 부족합니다. 이미 사용한 포인트는 취소할 수 없습니다.')
+      } else if (path==='rewards') {
+        setError('중복되거나 변경된 항목입니다. 다시 확인해 주세요.')
       } else if (!['plans','accounts','password'].includes(path)) {
         setError(response.status === 409 ? '이미 변경된 과제예요. 잠시 후 새로고침됩니다.' : '요청을 처리하지 못했습니다.')
       }
@@ -142,6 +147,7 @@ function App() {
       <div className="dashboard">
       <aside>
       <Week key={view.childId} view={view} select={select} selected={selected}/>
+      {view.childId && <Records key={'records'+view.childId} view={view} busy={busy} request={request}/>}
       {view.role === 'parent' && <Materials items={view.materials} busy={busy}
         save={async input => !!(await request('materials',input))}/>}
       {view.role === 'parent' && view.accounts.some(a=>a.id===view.childId && a.enabled) && <>
@@ -206,6 +212,7 @@ function App() {
               {task.state==='ready' && <button onClick={()=>openEditor({source:task,copy:false})}>수정</button>}
               <button onClick={()=>openEditor({source:task,copy:true})}>복사</button>
             </div>}
+          <StudyNote key={view.childId+':'+task.id} task={task} editable={view.role==='child' && task.state!=='done'} busy={busy} request={request}/>
           {view.role === 'child' && (task.state === 'active' ? act('submit','완료 요청') :
             ['ready','retry'].includes(task.state) && act('start',task.state === 'ready' ? '공부 시작' : '다시 시작'))}
           {view.role === 'parent' && task.state === 'pending' &&

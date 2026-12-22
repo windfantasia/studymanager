@@ -1,3 +1,4 @@
+import { rewardAction } from './rewards.ts'
 import { schedule } from './schedules.ts'
 import { accounts, initialize, manage, matches, updatePassword } from './accounts.ts'
 import { saveMaterial } from './materials.ts'
@@ -84,6 +85,10 @@ export function createApi(db: DatabaseSync, admin?: string, secure = true) {
       return reply(user)
     }
     if (user.role === 'admin') return fail(403)
+    if (path === '/api/rewards') {
+      const status=rewardAction(db,user,user.role==='child'?user.id:selected,data)
+      return status===200 ? reply(user) : fail(status)
+    }
     if (path === '/api/materials') {
       const status = saveMaterial(db, session.user, data)
       return status === 200 ? reply(session.user) : fail(status)
