@@ -1,0 +1,12 @@
+.git
+.env*
+data
+node_modules
+.pnpm-store
+dist
+
+.tools
+
+StudyManager-CA.cer
+
+backups/

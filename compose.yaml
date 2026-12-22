@@ -1,0 +1,12 @@
+services:
+  study:
+    build: .
+    platform: linux/arm64
+    restart: unless-stopped
+    environment:
+      PARENT_PASSWORD: ${PARENT_PASSWORD:?set parent password}
+      CHILD_PASSWORD: ${CHILD_PASSWORD:?set child password}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./data:/app/data

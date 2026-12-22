@@ -1,0 +1,21 @@
+node_modules/
+.pnpm-store/
+dist/
+data/
+.env*
+!.env.example
+
+.tools/
+
+StudyManager-CA.cer
+
+# Machine-specific deployment and database files
+/Caddyfile
+/compose.override.yaml
+/haproxy.cfg
+/backups/
+*.sqlite*
+*.pem
+*.key
+*.cer
+.DS_Store

@@ -1,0 +1,165 @@
+* {box-sizing:border-box}
+body {margin:0;background:#f6f6ed;color:#173e36;font:17px/1.5 system-ui,sans-serif}
+main {max-width:620px;margin:auto;padding:24px 18px}
+header,.meta,.row {display:flex;align-items:center;gap:12px}
+header {font-size:21px;font-weight:800;margin-bottom:36px}
+section,article,form {padding:clamp(20px,5vw,34px);border-radius:24px;margin-bottom:18px}
+form,article {background:white;border:1px solid #dedfd5;box-shadow:0 5px 12px #173e3608}
+form {max-width:430px;margin:10vh auto}
+section {color:white;background:#164e43}
+section b {color:#ffda80}
+h1 {margin:6px 0 18px;font-size:30px;letter-spacing:-1px}
+h2 {font-size:24px;margin:20px 0 8px}
+.meta {justify-content:space-between;color:#536861;font-variant-numeric:tabular-nums}
+.meta b {background:#fff1d5;color:#784719;border-radius:30px;padding:5px 14px;font-size:15px}
+button,input {font:inherit;width:100%;border:none;border-radius:14px;padding:14px}
+button {background:#166553;color:white;font-weight:700;cursor:pointer}
+button:disabled {opacity:.6}
+button[aria-pressed=false],article .row button:first-child {background:#ebf2ee;color:#265449}
+.quiet {margin-left:auto;width:auto;background:none;color:#46635b;font-size:15px}
+article button {margin-top:24px}
+label {display:block;margin:24px 0}
+input {margin-top:6px;border:1px solid #91a59e}
+[role=alert] {color:#9e3422}
+details {background:white;border:1px solid #dedfd5;border-radius:20px;margin-bottom:18px}
+summary {padding:18px 22px;font-weight:700;cursor:pointer}
+details form {margin:0;max-width:none;padding:0 20px 20px;border:none;box-shadow:none}
+fieldset {margin:0;padding:0;border:0;min-width:0}
+/* Allow native date controls to shrink inside the narrow iPad sidebar. */
+fieldset label,fieldset input,fieldset select {min-inline-size:0;max-inline-size:100%}
+/* Keep the visible frame independent of iOS native date input sizing. */
+.dateField {
+  display:block;
+  margin-top:6px;
+  padding:0 14px;
+  border:1px solid #91a59e;
+  border-radius:14px;
+  overflow:hidden;
+  background:white;
+}
+.dateField:focus-within {outline:2px solid #166553;outline-offset:2px}
+.dateField input[type="date"] {
+  -webkit-appearance:none;
+  appearance:none;
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  height:54px;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:#173e36;
+  text-align:left;
+  outline:none;
+}
+.dateField input::-webkit-date-and-time-value {min-width:0;text-align:left;margin:0}
+.dateField input::-webkit-datetime-edit {min-width:0;padding:0}
+.dateText {display:none}
+/* iOS draws the native date at the top. Keep its full tap area over centered text. */
+@supports (-webkit-touch-callout: none) {
+  .dateField {position:relative;display:flex;align-items:center;min-height:56px}
+  .dateText {display:block;line-height:1.5;pointer-events:none}
+  .dateField input[type="date"] {position:absolute;inset:0;height:100%;opacity:0}
+}
+fieldset label:first-child {margin-top:0}
+.dates {display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin-top:8px}
+.dates button {font-size:15px;padding:12px 3px}
+[role=status]:not(:empty) {margin-top:12px}
+h2 {overflow-wrap:anywhere}
+select {display:block;width:100%;font:inherit;padding:12px;border:1px solid #91a59e;border-radius:14px;background:white;margin-top:6px}
+.material,.weekNav {display:flex;align-items:center}
+.material {border-bottom:1px solid #dedfd5;overflow-wrap:anywhere}
+.material button {flex-shrink:0}
+.week {margin-bottom:18px;padding:14px;border-radius:20px;background:white;border:1px solid #dedfd5}
+.weekNav button {background:none;color:#164e43;width:auto;font-size:22px;padding:6px 12px}
+.weekNav button:nth-child(2) {flex:1;font-size:14px;padding-inline:0;white-space:nowrap}
+.strip {display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0 16px}
+.strip button {padding:8px 0;font-size:13px;border-radius:12px}
+.strip strong {display:block;font-size:18px}
+.strip [aria-current=date] {outline:2px solid #ce782f}
+.achievements {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.achievement {display:flex;flex-direction:column;align-items:flex-start;padding:12px;border-radius:14px;background:#eef6f0;color:#145744}
+.achievement + .achievement {background:#f0f2fa;color:#414c85}
+.achievement span {font-size:15px;font-weight:700}
+.achievement small {font-size:13px}
+.achievement strong {font-size:28px;letter-spacing:-1px;font-variant-numeric:tabular-nums;margin:3px 0}
+.achievement progress {appearance:none;display:block;width:100%;height:7px;border:0;border-radius:7px;background:#162a4014;overflow:hidden;margin-bottom:8px}
+.achievement progress::-webkit-progress-bar {background:transparent}
+.achievement progress::-webkit-progress-value {background:currentColor;border-radius:7px}
+.achievement progress::-moz-progress-bar {background:currentColor}
+.achievement progress {color:inherit}
+.achievement small:last-child {margin-top:auto}
+.week .meta {font-size:15px}
+article small {display:block;margin-top:12px;overflow-wrap:anywhere}
+article small + h2 {margin-top:4px}
+
+/* Shared dashboard */
+header {margin-bottom:24px}
+.account {margin-left:auto;font-size:14px;color:#46635b}
+header .quiet {margin-left:0;padding:10px 4px}
+.welcome,.overview img {display:none}
+.overview {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.overview h1 {margin:4px 0 0;font-size:clamp(20px,5vw,32px)}
+.overview span {display:block;color:#c4e6da;font-size:14px}
+.balance b {display:block;margin-top:4px;font-size:20px}
+.taskHeading,.filters {display:flex;align-items:center;gap:8px}
+.taskHeading h2 {margin:0;font-size:23px}
+.taskHeading span {font-weight:600;color:#567168;font-size:16px}
+.filters {margin:14px 0 18px;gap:6px}
+.filters button {font-size:14px;width:auto;padding:11px clamp(7px,2vw,17px);border-radius:24px}
+.filters button[aria-pressed=false] {background:#e8ebe2}
+article[data-state=done] .meta b {background:#e3f3eb;color:#166553}
+article[data-state=pending] .meta b {background:#e9eaff;color:#4f5096}
+article[data-state=active] .meta b {background:#d5f4ed;color:#046255}
+.taskList,aside,.login form {min-width:0}
+button:focus-visible,summary:focus-visible {outline:3px solid #cd7537;outline-offset:2px}
+@media (min-width: 744px) {
+  main {max-width:1248px;padding:26px clamp(22px,4vw,52px) 60px}
+  header {margin-bottom:28px;font-size:24px}
+  header .quiet {padding:10px 18px;border:1px solid #cad5ca;border-radius:24px}
+  .login {display:grid;grid-template-columns:1fr 1fr;align-items:stretch;max-width:930px;margin:9vh auto 0;background:white;border-radius:30px;overflow:hidden;border:1px solid #dedfd5;box-shadow:0 12px 36px #173e360b}
+  .welcome {display:flex;flex-direction:column;justify-content:center;align-items:center;background:#164e43;color:#fff9e7;padding:36px}
+  .welcome img {width:min(95%,300px)}
+  .welcome h2 {font-size:clamp(24px,2.6vw,34px);line-height:1.4;letter-spacing:-1px;text-align:center}
+  .login form {align-self:center;width:100%;max-width:none;border:0;box-shadow:none;margin:0;padding:clamp(32px,4vw,58px)}
+  .login h1 {font-size:clamp(24px,2.4vw,30px);margin-bottom:28px}
+  .overview {justify-content:flex-start;padding:20px 4%;height:150px;margin-bottom:24px;gap:5%}
+  .overview img {display:block;margin-left:auto;height:126px}
+  .overview span {font-size:16px}
+  .balance {padding-left:5%;border-left:1px solid #ffffff40}
+  .balance b {font-size:30px}
+  .dashboard {display:grid;grid-template-columns:minmax(312px,40%) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+  .week {padding:16px}
+  .strip button {min-height:80px}
+  .taskHeading {padding-top:4px}
+  article {padding:24px}
+  .taskList .row button {padding-inline:6px}
+  .filters button {padding-inline:12px}
+  .weekNav button {min-width:44px}
+  .week .quiet {padding-inline:6px}
+}
+@media (min-width: 1024px) {
+  .dashboard {grid-template-columns:minmax(355px,36%) minmax(0,1fr)}
+  .week {padding:20px}
+  .overview {height:168px}
+  .overview img {height:148px}
+  .overview h1 {font-size:36px}
+  .taskList {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:16px 8px}
+  .filters {margin:0;justify-self:end}
+  .taskList > article,.taskList > p {grid-column:1/-1;margin:0}
+  article {padding:24px 28px}
+  article > button {width:auto;min-width:168px}
+  article .row {max-width:390px}
+  .strip {gap:6px}
+  .strip strong {font-size:21px}
+}
+.taskMeta {gap:6px;flex-wrap:wrap}
+.taskMeta span {margin-right:auto}
+article .deleteTask {margin:0;background:transparent;color:#a53729;width:auto;font-size:15px;padding:10px;min-height:44px}
+.deleteTask:hover,.deleteTask:focus-visible {background:#fff0eb}
+.trashItem {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;border-top:1px solid #dedfd5;overflow-wrap:anywhere}
+.trashItem small {color:#536861}
+.trashItem button {width:auto;flex:none;padding:10px 15px}
