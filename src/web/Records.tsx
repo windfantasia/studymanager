@@ -104,16 +104,6 @@ export function Records({view,busy,request}:Actions & {view:Dashboard}) {
           </div>
         })}
       </div>
-      {parent && <form onSubmit={async e=>{
-        e.preventDefault()
-        const form=e.currentTarget
-        const data=new FormData(form)
-        if(await send('create',undefined,{name:data.get('reward'),price:Number(data.get('price'))})) form.reset()
-      }}>
-        <label>보상 이름<input required maxLength={60} name="reward" placeholder="예) 주말 영화 고르기"/></label>
-        <label>가격 (P)<input required type="number" min="1" name="price"/></label>
-        <button disabled={busy}>보상 등록</button>
-      </form>}
       {view.requests.length>pending.length && <div className="recordBody history">
         <h3>신청 결과</h3>
         {view.requests.filter(r=>r.status!=='pending').map(r=><div className="entry" key={r.id}>
@@ -123,4 +113,19 @@ export function Records({view,busy,request}:Actions & {view:Dashboard}) {
       </div>}
     </>}
   </details>
+}
+
+export function RewardForm({request,busy,close}:Actions & {close:()=>void}) {
+  const [error,setError]=useState('')
+  return <form onSubmit={async e=>{
+    e.preventDefault()
+    const data=new FormData(e.currentTarget)
+    if(await request('rewards',{action:'create',name:data.get('reward'),price:Number(data.get('price'))})) close()
+    else setError('보상 이름과 가격, 중복 여부를 확인하세요.')
+  }}>
+    <label>보상 이름<input required maxLength={60} name="reward" placeholder="예) 주말 영화 고르기"/></label>
+    <label>가격 (P)<input required type="number" min="1" name="price"/></label>
+    <button disabled={busy}>보상 등록</button>
+    {error && <p role="alert">{error}</p>}
+  </form>
 }

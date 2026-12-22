@@ -240,9 +240,26 @@ textarea {font:inherit;width:100%;display:block;margin-top:6px;border:1px solid 
 .periods {margin-bottom:12px}
 .periods button {font-size:14px;flex:1;padding:11px 0}
 .periods button:first-child {flex:1.4}
-.lesson {display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;text-align:left;background:transparent;color:#234b42;padding:14px 6px;border-top:1px solid #dde9e5;border-radius:0}
-.lesson span {font-size:13px;font-variant-numeric:tabular-nums}
-.lesson.current {background:#e1f5ea;border-radius:12px}
+.registrationBar {display:flex;justify-content:flex-end;gap:8px;margin:0 0 16px}
+.registrationBar > button {font-size:15px;padding:12px 18px;width:auto}
+.registrationBar > button:not(:first-child) {background:white;color:#164e43;border:1px solid #cad5ca}
+.registration .settingsTop {z-index:2}
+.registration .settingsTop .row {margin:0}
+.scheduleTitle {display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.scheduleTitle h2 {margin:0}
+.scheduleTitle span {font-size:13px;color:#536861}
+.slotList {max-height:clamp(360px,60vh,700px);overflow:auto;scrollbar-width:thin}
+.timeRow {display:grid;grid-template-columns:62px minmax(0,1fr);border-top:1px solid #e3ebe6;align-items:center;padding:4px 0}
+.slotTime {font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;padding-left:4px}
+.slotTime small {font-size:12px;font-weight:400;margin:0}
+.timeRow.current {background:#fff5d9;border-radius:10px}
+.blankSlot {display:flex;justify-content:space-between;align-items:center;color:#65796f;background:none;padding:10px;font-size:14px;font-weight:400}
+button.blankSlot:hover {background:#edf5f0}
+.blankSlot b {font-size:17px;color:#186752}
+.lesson {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;text-align:left;background:#e9f4ef;color:#234b42;padding:8px 10px;border-radius:10px;font-size:15px;overflow-wrap:anywhere}
+.lesson+.lesson {margin-top:4px}
+.lesson span {grid-column:1/-1;font-size:12px;font-weight:500}
+.lesson em {font-size:13px;font-style:normal;margin-left:6px}
 .focus strong {font-size:36px;font-variant-numeric:tabular-nums}
 .focus select {width:auto;margin:0}
 .focus .row {justify-content:space-between;margin-top:10px}
@@ -274,5 +291,6 @@ textarea {font:inherit;width:100%;display:block;margin-top:6px;border:1px solid 
   .strip {grid-template-columns:repeat(7,minmax(0,1fr))}
   .strip small {font-size:10px}
   .taskMeta {flex-wrap:wrap}
-  .lesson {grid-template-columns:auto 1fr auto}
+  .registrationBar {gap:4px}
+  .registrationBar > button {padding:12px 2px;font-size:13px;flex:auto;white-space:nowrap}
 }

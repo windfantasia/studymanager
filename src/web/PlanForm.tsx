@@ -1,5 +1,6 @@
+import {Popup} from './Popup.tsx'
 import {clock} from '../shared/slots.ts'
-import React, {useEffect, useRef, useState} from 'react'
+import React, {useState} from 'react'
 import {sevenDays} from '../shared/calendar.ts'
 import {affected, availableDays, duplicateDays, repeatDays} from '../shared/schedule.ts'
 import type {Dashboard,Task} from '../shared/model.ts'
@@ -7,7 +8,7 @@ import type {Dashboard,Task} from '../shared/model.ts'
 type Props = {
   view:Dashboard; today:string; busy:boolean
   submit:(input:object)=>Promise<boolean>
-  source?:Task; copy?:boolean; close?:()=>void
+  source?:Task; copy?:boolean; slot?:number; close:()=>void
 }
 
 function DateField({label,value,set,min}:{label:string;value:string;set:(date:string)=>void;min?:string}) {
@@ -19,9 +20,7 @@ function DateField({label,value,set,min}:{label:string;value:string;set:(date:st
   </label>
 }
 
-export function PlanForm({view,today,busy,submit,source,copy,close}:Props) {
-  const dialog=useRef<HTMLDialogElement>(null)
-  useEffect(()=>{dialog.current?.showModal()},[])
+export function PlanForm({view,today,busy,submit,source,copy,slot,close}:Props) {
   const edit=copy ? undefined : source
   const [snapshot]=useState(view.tasks)
   const [future,setFuture]=useState(false)
@@ -33,8 +32,8 @@ export function PlanForm({view,today,busy,submit,source,copy,close}:Props) {
   const [custom,setCustom]=useState<number[]>(edit?.weekdays ? JSON.parse(edit.weekdays) : [1,3,5])
   const [notice,setNotice]=useState('')
   const [material,setMaterial]=useState(source?.materialId ?? 0)
-  const [first,setFirst]=useState(source?.first??-1)
-  const [last,setLast]=useState(source?.last??19)
+  const [first,setFirst]=useState(source?.first??slot??-1)
+  const [last,setLast]=useState(source?.last??(slot??18)+1)
   const [points,setPoints]=useState(String(source?.points ?? 10))
   const weekdays=mode==='daily'?[0,1,2,3,4,5,6]:mode==='workdays'?[1,2,3,4,5]:custom
   const planned=mode==='once'?selected:repeatDays(start,end,weekdays)
@@ -56,9 +55,7 @@ export function PlanForm({view,today,busy,submit,source,copy,close}:Props) {
       ...(edit?{editId:edit.id,versions:previous.map(t=>[t.id,t.version]),future}:{})
     })
     if(!ok) return setNotice('저장하지 못했습니다. 변경된 일정과 중복 과제를 확인하세요.')
-    if(close) return dialog.current?.close()
-    setNotice(count+'개 과제를 등록했습니다.')
-    setText('')
+    close()
   }}>
     <fieldset disabled={busy} onChange={()=>setNotice('')}>
       {edit?.series && <label>변경 범위<select value={future?'future':'one'} onChange={e=>{
@@ -127,12 +124,5 @@ export function PlanForm({view,today,busy,submit,source,copy,close}:Props) {
     </fieldset>
     <div role="status">{notice}</div>
   </form>
-  if(!source) return <details><summary>주간 학습 계획 추가</summary>{form}</details>
-  return <dialog className="settings" ref={dialog} onClose={close} aria-label={copy?'과제 복사':'과제 수정'}>
-    <div className="settingsTop"><div className="row">
-      <h2>{copy?'과제 복사':'과제 수정'}</h2>
-      <button className="quiet" aria-label="닫기" onClick={()=>dialog.current?.close()}>×</button>
-    </div></div>
-    <div className="settingsPanel">{form}</div>
-  </dialog>
+  return <Popup title={!source?'과제 등록':copy?'과제 복사':'과제 수정'} close={close}>{form}</Popup>
 }

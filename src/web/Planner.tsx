@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import type {Task} from '../shared/model.ts'
 import {seoulDay} from '../shared/calendar.ts'
-import {currentTasks,range,slotAt} from '../shared/slots.ts'
+import {clock,currentTasks,range,slotAt} from '../shared/slots.ts'
 
 const korea=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'})
 function useNow(server:number) {
@@ -30,23 +30,40 @@ export function Now({tasks,server,open}:Props) {
   </div>
 }
 
-export function Timetable({tasks,server,open,selected}:Props & {selected:string}) {
+export function Timetable({tasks,server,open,selected,add}:Props & {selected:string;add?:(slot:number)=>void}) {
   const [period,setPeriod]=useState(0)
   const day=selected||seoulDay(server)
   const list=tasks.filter(t=>t.day===day)
   const [from,to]=[[0,48],[0,24],[24,36],[36,48]][period]
-  const timed=list.filter(t=>t.first!=null && t.last!=null && t.first<to && t.last>from)
-    .sort((a,b)=>a.first!-b.first!)
-  const active=currentTasks(timed,seoulDay(server),slotAt(server))
+  const slots=Array.from({length:48},()=>[] as Task[])
+  for(const task of list) {
+    if(task.first==null || task.last==null) continue
+    for(let i=task.first;i<task.last;i++) slots[i].push(task)
+  }
   const loose=list.filter(t=>t.first==null).length
-  return <div className="planner">
-    <h2>{day===seoulDay(server)?'오늘의 시간표':day.slice(5).replace('-','/')+' 시간표'}</h2>
+  const current=day===seoulDay(server)?slotAt(server):-1
+  return <div className="planner timetable">
+    <div className="scheduleTitle"><h2>{day===seoulDay(server)?'오늘의 시간표':'시간표'}</h2>
+      <span>{day.slice(5).replace('-','/')} · {['09:00–21:00','09:00–12:00','12:00–18:00','18:00–21:00'][period]}</span>
+    </div>
     <div className="periods">{['하루 전체','오전','오후','저녁'].map((label,i)=>
       <button key={label} aria-pressed={period===i} onClick={()=>setPeriod(i)}>{label}</button>)}</div>
-    {!timed.length && <p>이 시간대에 예정된 과제가 없어요.</p>}
-    {timed.map(t=><button className={'lesson'+(active.includes(t)?' current':'')} key={t.id} onClick={()=>open(t)}>
-      <span>{range(t)}</span><b>{t.title}</b>{t.state==='done'?'✓':t.state==='pending'?'대기':'↗'}
-    </button>)}
+    <div className="slotList" key={period} aria-label="30분 단위 시간표" role="region" tabIndex={0}>
+      {slots.map((entries,i)=>{
+        if(i<from || i>=to || (!entries.length && (i<18 || i>=42))) return null
+        return <div className={'timeRow'+(current===i?' current':'')} key={i}>
+          <div className="slotTime">{clock(i)}<small>~{clock(i+1)}</small></div>
+          <div>{entries.length ? entries.map(t=>
+            <button className="lesson" key={t.id} onClick={()=>open(t)}>
+              <span>{[t.subject,t.book].filter(Boolean).join(' · ')} {range(t)}</span>
+              <b>{t.title}</b><em>{t.state==='done'?'완료':t.state==='pending'?'대기':t.state==='active'?'공부 중':'↗'}</em>
+            </button>) : add ?
+            <button className="blankSlot" aria-label={clock(i)+' 과제 등록'} onClick={()=>add(i)}>일정 없음 <b>＋</b></button>
+            : <span className="blankSlot">일정 없음</span>}
+          </div>
+        </div>
+      })}
+    </div>
     {loose>0 && <small>시간 미지정 · {loose}개</small>}
   </div>
 }

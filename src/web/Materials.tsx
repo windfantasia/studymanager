@@ -7,8 +7,7 @@ export function Materials({items, busy, save}: {
   save: (input: object) => Promise<boolean>
 }) {
   const [notice, setNotice] = useState('')
-  return <details>
-    <summary>과목 · 교재 관리</summary>
+  return (
     <form onSubmit={async event => {
       event.preventDefault()
       const form = event.currentTarget
@@ -28,5 +27,5 @@ export function Materials({items, busy, save}: {
         }}>숨기기</button>
       </div>)}
     </form>
-  </details>
+  )
 }

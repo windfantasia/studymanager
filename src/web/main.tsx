@@ -1,6 +1,7 @@
+import {Popup} from './Popup.tsx'
 import {Now,Timetable,Focus} from './Planner.tsx'
 import {range} from '../shared/slots.ts'
-import { Records, StudyNote } from './Records.tsx'
+import { RewardForm, Records, StudyNote } from './Records.tsx'
 import { Accounts, Password, ParentSettings } from './Accounts.tsx'
 import { Week } from './Week.tsx'
 import { Materials } from './Materials.tsx'
@@ -29,7 +30,7 @@ function App() {
   const [view, setView] = useState<Dashboard | null>(null)
   const child = useRef('')
   const [error, setError] = useState('')
-  const [editor,openEditor]=useState<{source:Task;copy:boolean} | null>(null)
+  const [editor,openEditor]=useState<{source?:Task;copy?:boolean;slot?:number;panel?:'materials'|'reward'} | null>(null)
   const [settings, showSettings] = useState(false)
   const [busy, setBusy] = useState(false)
   const [selected, select] = useState('')
@@ -48,6 +49,8 @@ function App() {
     setFilter('all')
     requestAnimationFrame(()=>document.getElementById('task-'+task.id)?.focus())
   }
+  const canAdd=view?.role==='parent' && view.accounts.some(a=>a.id===view.childId && a.enabled)
+  const closeEditor=()=>openEditor(null)
   const done = view?.tasks.filter(task => task.state === 'done').length ?? 0
   const offset = useRef(0)
   const sequence = useRef(0)
@@ -160,19 +163,23 @@ function App() {
       <Week key={view.childId} view={view} select={select} selected={selected}>
         <Now server={view.now} tasks={view.tasks} open={openTask}/>
       </Week>
+      {view.role==='parent' && <div className="registrationBar">
+        <button disabled={!canAdd||busy} onClick={()=>openEditor({})}>＋ 과제 등록</button>
+        <button disabled={busy} onClick={()=>openEditor({panel:'materials'})}>과목 · 교재 관리</button>
+        <button disabled={!canAdd||busy} onClick={()=>openEditor({panel:'reward'})}>보상 등록</button>
+        {editor?.panel==='materials' ? <Popup title="과목 · 교재 관리" close={closeEditor}>
+          <Materials items={view.materials} busy={busy} save={async input=>!!(await request('materials',input))}/>
+        </Popup> : editor && canAdd && (editor.panel==='reward' ?
+          <Popup title="보상 등록" close={closeEditor}><RewardForm request={request} busy={busy} close={closeEditor}/></Popup> :
+          <PlanForm {...editor} view={view} today={selected||seoulDay(view.now)} busy={busy}
+            close={closeEditor} submit={async plan=>!!(await request('schedules',plan))}/>)}
+      </div>}
       <div className="dashboard">
       <aside>
-      <Timetable key={'table'+view.childId} server={view.now} tasks={view.tasks} selected={selected} open={openTask}/>
+      <Timetable key={view.childId+selected} server={view.now} tasks={view.tasks} selected={selected} open={openTask}
+        add={canAdd ? slot=>openEditor({slot}) : undefined}/>
       {view.role==='child' && <Focus key={'timer'+view.childId}/>}
       {view.childId && <Records key={'records'+view.childId} view={view} busy={busy} request={request}/>}
-      {view.role === 'parent' && <Materials items={view.materials} busy={busy}
-        save={async input => !!(await request('materials',input))}/>}
-      {view.role === 'parent' && view.accounts.some(a=>a.id===view.childId && a.enabled) && <>
-        <PlanForm key={view.childId} view={view} today={seoulDay(view.now)} busy={busy}
-          submit={async plan => !!(await request('schedules',plan))}/>
-        {editor && <PlanForm {...editor} view={view} today={seoulDay(view.now)} busy={busy}
-          close={()=>openEditor(null)} submit={async plan=>!!(await request('schedules',plan))}/>}
-      </>}
       {view.role === 'parent' && !!view.deleted?.length && <details>
         <summary>삭제한 과제 ({view.deleted.length})</summary>
         {view.deleted.map(task => <div key={task.id} className="trashItem">
