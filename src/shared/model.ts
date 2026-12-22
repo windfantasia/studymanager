@@ -2,6 +2,7 @@ export type User = { family: string; id: string; role: 'admin' | 'parent' | 'chi
 export type Account = Pick<User,'id'|'role'> & {username:string; name:string; enabled:number}
 export type Material = { id: number; subject: string; book: string }
 export type Task = {
+  first?:number|null; last?:number|null
   note?:string; approvedAt?:number
   materialId?: number | null; series?: string | null; weekdays?: string | null; untilDay?: string | null
   subject: string | null; book: string | null

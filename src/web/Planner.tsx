@@ -1,0 +1,106 @@
+import React,{useEffect,useRef,useState} from 'react'
+import type {Task} from '../shared/model.ts'
+import {seoulDay} from '../shared/calendar.ts'
+import {currentTasks,range,slotAt} from '../shared/slots.ts'
+
+const korea=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'})
+function useNow(server:number) {
+  const [tick,setTick]=useState(Date.now)
+  const offset=useRef(server-Date.now())
+  useEffect(()=>{offset.current=server-Date.now();setTick(Date.now())},[server])
+  useEffect(()=>{
+    const timer=setInterval(()=>setTick(Date.now()),1000)
+    return ()=>clearInterval(timer)
+  },[])
+  return tick+offset.current
+}
+
+type Props={tasks:Task[];server:number;open:(task:Task)=>void}
+
+export function Now({tasks,server,open}:Props) {
+  const now=useNow(server)
+  const day=seoulDay(now)
+  const current=currentTasks(tasks,day,slotAt(now))
+  return <div className="now">
+    <div><b>지금 할 일</b>
+      {current.length===0 && <p>지금 예정된 과제가 없어요.</p>}
+      {current.map(t=><button key={t.id} onClick={()=>open(t)}>{t.title} · {range(t)} ↗</button>)}
+    </div>
+    <time><small>한국 시간 · {day.slice(5).replace('-','/')}</small>{korea.format(now)}</time>
+  </div>
+}
+
+export function Timetable({tasks,server,open,selected}:Props & {selected:string}) {
+  const [period,setPeriod]=useState(0)
+  const day=selected||seoulDay(server)
+  const list=tasks.filter(t=>t.day===day)
+  const [from,to]=[[0,48],[0,24],[24,36],[36,48]][period]
+  const timed=list.filter(t=>t.first!=null && t.last!=null && t.first<to && t.last>from)
+    .sort((a,b)=>a.first!-b.first!)
+  const active=currentTasks(timed,seoulDay(server),slotAt(server))
+  const loose=list.filter(t=>t.first==null).length
+  return <div className="planner">
+    <h2>{day===seoulDay(server)?'오늘의 시간표':day.slice(5).replace('-','/')+' 시간표'}</h2>
+    <div className="periods">{['하루 전체','오전','오후','저녁'].map((label,i)=>
+      <button key={label} aria-pressed={period===i} onClick={()=>setPeriod(i)}>{label}</button>)}</div>
+    {!timed.length && <p>이 시간대에 예정된 과제가 없어요.</p>}
+    {timed.map(t=><button className={'lesson'+(active.includes(t)?' current':'')} key={t.id} onClick={()=>open(t)}>
+      <span>{range(t)}</span><b>{t.title}</b>{t.state==='done'?'✓':t.state==='pending'?'대기':'↗'}
+    </button>)}
+    {loose>0 && <small>시간 미지정 · {loose}개</small>}
+  </div>
+}
+
+export function Focus() {
+  const [minutes,setMinutes]=useState(25)
+  const [left,setLeft]=useState(1500)
+  const [end,setEnd]=useState(0)
+  const audio=useRef<AudioContext|null>(null)
+  useEffect(()=>()=>{void audio.current?.close()},[])
+  useEffect(()=>{
+    if(!end) return
+    function update(){
+      const remaining=Math.max(0,Math.ceil((end-Date.now())/1000))
+      setLeft(remaining)
+      if(remaining) return
+      setEnd(0)
+      const context=audio.current
+      if(context){
+        const tone=context.createOscillator()
+        const gain=context.createGain()
+        gain.gain.setValueAtTime(.12,context.currentTime)
+        gain.gain.exponentialRampToValueAtTime(.001,context.currentTime+1)
+        tone.frequency.value=740
+        tone.connect(gain).connect(context.destination)
+        tone.start()
+        tone.stop(context.currentTime+1)
+      }
+    }
+    const timer=setInterval(update,250)
+    return ()=>clearInterval(timer)
+  },[end])
+  function toggle(){
+    if(end){setEnd(0);setLeft(Math.max(0,Math.ceil((end-Date.now())/1000)));return}
+    if(window.AudioContext){
+      audio.current??=new AudioContext()
+      void audio.current.resume()
+    }
+    const duration=left||minutes*60
+    setLeft(duration)
+    setEnd(Date.now()+duration*1000)
+  }
+  return <div className="planner focus">
+    <h2>집중 타이머</h2>
+    <div className="row"><strong>{String(Math.floor(left/60)).padStart(2,'0')}:{String(left%60).padStart(2,'0')}</strong>
+      <select aria-label="집중 시간" disabled={!!end} value={minutes} onChange={e=>{
+        setMinutes(Number(e.target.value));setLeft(Number(e.target.value)*60)
+      }}>{[1,5,10,15,20,25,30,40,45,50,60].map(m=><option key={m} value={m}>{m}분</option>)}</select>
+    </div>
+    <div className="row">
+      <button onClick={toggle}>{end?'일시정지':left && left<minutes*60?'계속하기':'집중 시작'}</button>
+      <button className="quiet" onClick={()=>{setEnd(0);setLeft(minutes*60)}}>초기화</button>
+    </div>
+    <div role="status">{!left && '집중 시간 끝! 잠시 쉬어 가세요.'}</div>
+    <small>과제 학습 시간은 공부 시작을 눌러 기록해요.</small>
+  </div>
+}

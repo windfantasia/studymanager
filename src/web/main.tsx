@@ -1,3 +1,5 @@
+import {Now,Timetable,Focus} from './Planner.tsx'
+import {range} from '../shared/slots.ts'
 import { Records, StudyNote } from './Records.tsx'
 import { Accounts, Password, ParentSettings } from './Accounts.tsx'
 import { Week } from './Week.tsx'
@@ -35,6 +37,17 @@ function App() {
   const filter = chosenFilter ?? (view?.role === 'child' ? 'open' : 'all')
   const tasks = view?.tasks.filter(task => !selected || task.day === selected) ?? []
   const visible = tasks.filter(task => filter === 'all' || (filter === 'open' ? task.state !== 'done' : task.state === filter))
+  const groups=new Map<string,Task[]>()
+  for(const t of visible) {
+    const name=t.subject||'미분류'
+    if(!groups.has(name)) groups.set(name,[])
+    groups.get(name)!.push(t)
+  }
+  function openTask(task:Task) {
+    select(task.day)
+    setFilter('all')
+    requestAnimationFrame(()=>document.getElementById('task-'+task.id)?.focus())
+  }
   const done = view?.tasks.filter(task => task.state === 'done').length ?? 0
   const offset = useRef(0)
   const sequence = useRef(0)
@@ -144,9 +157,13 @@ function App() {
         <div className="balance"><span>보유 포인트</span><b>★ {view.balance} P</b></div>
         <img src="/study.svg" alt=""/>
       </section>
+      <Week key={view.childId} view={view} select={select} selected={selected}>
+        <Now server={view.now} tasks={view.tasks} open={openTask}/>
+      </Week>
       <div className="dashboard">
       <aside>
-      <Week key={view.childId} view={view} select={select} selected={selected}/>
+      <Timetable key={'table'+view.childId} server={view.now} tasks={view.tasks} selected={selected} open={openTask}/>
+      <Focus key={'timer'+view.childId}/>
       {view.childId && <Records key={'records'+view.childId} view={view} busy={busy} request={request}/>}
       {view.role === 'parent' && <Materials items={view.materials} busy={busy}
         save={async input => !!(await request('materials',input))}/>}
@@ -188,12 +205,16 @@ function App() {
             <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>{name}</button>)}
         </div>
       {!visible.length && <p>조건에 맞는 과제가 없습니다.</p>}
-      {visible.map(task => {
+      {[...groups].map(([subject,items])=>{
+        const all=tasks.filter(t=>(t.subject||'미분류')===subject)
+        return <div className="subjectCard" key={subject}>
+        <div className="subjectName"><h3>{subject}</h3><span>{all.filter(t=>t.state==='done').length}/{all.length} 완료</span></div>
+        {items.map(task => {
         const act = (action:string, text:string) =>
           <button disabled={busy} onClick={() => request('tasks',{id:task.id,version:task.version,action})}>{text}</button>
-        return <article key={task.id} data-state={task.state}>
+        return <article id={'task-'+task.id} tabIndex={-1} key={task.id} data-state={task.state}>
           <div className="meta taskMeta">
-            <span>{task.day}</span><b>{labels[task.state]}</b>
+            <span>{task.day} {range(task)}</span><b>{labels[task.state]}</b>
             {view.role === 'parent' && <button className="deleteTask" disabled={busy} onClick={() => {
               const note = task.state === 'done' ? '달성률이 다시 계산되고 보유 포인트에서 ' + task.points + ' P가 제외됩니다.'
                 : task.state === 'active' ? '학습 타이머가 멈추고 기존 학습 시간은 보존됩니다.' : ''
@@ -218,6 +239,8 @@ function App() {
           {view.role === 'parent' && task.state === 'pending' &&
             <div className="row">{act('retry','재학습 요청')}{act('approve','승인하기')}</div>}
         </article>
+        })}
+        </div>
       })}
       </div>
       </div>

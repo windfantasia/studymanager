@@ -1,3 +1,4 @@
+import {clock} from '../shared/slots.ts'
 import React, {useEffect, useRef, useState} from 'react'
 import {sevenDays} from '../shared/calendar.ts'
 import {affected, availableDays, duplicateDays, repeatDays} from '../shared/schedule.ts'
@@ -32,6 +33,8 @@ export function PlanForm({view,today,busy,submit,source,copy,close}:Props) {
   const [custom,setCustom]=useState<number[]>(edit?.weekdays ? JSON.parse(edit.weekdays) : [1,3,5])
   const [notice,setNotice]=useState('')
   const [material,setMaterial]=useState(source?.materialId ?? 0)
+  const [first,setFirst]=useState(source?.first??-1)
+  const [last,setLast]=useState(source?.last??19)
   const [points,setPoints]=useState(String(source?.points ?? 10))
   const weekdays=mode==='daily'?[0,1,2,3,4,5,6]:mode==='workdays'?[1,2,3,4,5]:custom
   const planned=mode==='once'?selected:repeatDays(start,end,weekdays)
@@ -47,6 +50,7 @@ export function PlanForm({view,today,busy,submit,source,copy,close}:Props) {
     if(!count || invalid || conflicts.length) return
     if(future && !confirm('시작 전 과제 '+previous.length+'건을 새 일정 '+count+'건으로 변경할까요? 학습을 시작한 과제는 유지됩니다.')) return
     const ok=await submit({
+      first:first<0?null:first,last:first<0?null:last,
       titles,points:Number(points),materialId:material||null,
       ...(mode==='once'?{days}:{start,end,weekdays}),
       ...(edit?{editId:edit.id,versions:previous.map(t=>[t.id,t.version]),future}:{})
@@ -80,6 +84,19 @@ export function PlanForm({view,today,busy,submit,source,copy,close}:Props) {
         setStart(day);setSelected(day?[day]:[])
         if(day && end<day)setEnd(sevenDays(day)[6])
       }}/>
+      <div className="timePick">
+        <label>시작 시간<select value={first} onChange={e=>{
+          const slot=Number(e.target.value)
+          setFirst(slot)
+          if(slot>=0) setLast(Math.min(48,slot+(first<0?1:last-first)))
+        }}>
+          <option value={-1}>시간 미지정</option>
+          {Array.from({length:48},(_,i)=><option key={i} value={i}>{clock(i)}</option>)}
+        </select></label>
+        {first>=0 && <label>종료 시간<select value={last} onChange={e=>setLast(Number(e.target.value))}>
+          {Array.from({length:48-first},(_,i)=>first+i+1).map(i=><option key={i} value={i}>{clock(i)}</option>)}
+        </select></label>}
+      </div>
       {(!edit||future) && <label>반복 일정<select value={mode} onChange={e=>setMode(e.target.value)}>
         <option value="once">직접 날짜 선택</option><option value="daily">매일</option>
         <option value="workdays">평일</option><option value="custom">요일 지정</option>

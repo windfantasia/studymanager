@@ -16,7 +16,8 @@ function Achievement({ label, period, done, total, percent }: {
   </div>
 }
 
-export function Week({view, select, selected}: {
+export function Week({view, select, selected, children}: {
+  children:React.ReactNode
   view: Dashboard
   select: (day: string) => void
   selected: string
@@ -41,9 +42,10 @@ export function Week({view, select, selected}: {
     </div>
     <div className="strip">{days.map((day,i) => {
       const list = tasks.filter(t => t.day === day)
-      return <button key={day} aria-label={day} aria-pressed={selected === day}
+      return <button key={day} aria-label={day} aria-pressed={(selected||today) === day}
         aria-current={today === day ? 'date' : undefined} onClick={() => select(day)}>
         {'월화수목금토일'[i]}<strong>{Number(day.slice(-2))}</strong>
+        <progress aria-hidden="true" max={list.length||1} value={list.filter(t=>t.state==='done').length}/>
         <small>{list.length ? list.filter(t => t.state === 'done').length + '/' + list.length : '–'}</small>
       </button>
     })}</div>
@@ -52,6 +54,7 @@ export function Week({view, select, selected}: {
         total={daily.length} done={dailyStats.done} percent={dailyStats.percent}/>
       <Achievement label="주간 달성률" period={days.includes(today) ? '이번 주' : '선택한 주'}
         total={tasks.length} done={stats.done} percent={stats.percent}/>
+      {children}
     </div>
     <div className="meta">학습 {stats.minutes}분 · 획득 {stats.points} P
       <button className="quiet" onClick={() => { setShift(0); select('') }}>전체 과제</button>

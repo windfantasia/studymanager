@@ -11,6 +11,9 @@ export function schedule(db:DatabaseSync,user:User,child:string,data:Record<stri
   if(!Array.isArray(titles) || !titles.length || titles.length>30 ||
     titles.some(t=>typeof t!=='string'||!t.trim()||t.length>100) ||
     typeof points!=='number'||!Number.isSafeInteger(points)||points<1) return 400
+  const {first,last}=data
+  if((first!=null || last!=null) && (typeof first!=='number'||typeof last!=='number'||
+    !Number.isInteger(first)||!Number.isInteger(last)||first<0||last>48||last<=first)) return 400
   const names=titles.map(t=>t.trim())
   const planned=Array.isArray(weekdays) && typeof start==='string' && typeof end==='string'
     ? repeatDays(start,end,weekdays) : data.days
@@ -42,6 +45,8 @@ export function schedule(db:DatabaseSync,user:User,child:string,data:Record<stri
       SELECT last_id+1,?,?,?,?,? FROM task_sequence WHERE singleton=1`)
     const link=db.prepare(`INSERT OR REPLACE INTO schedule_items(task,material,series,weekdays,until_day)
       VALUES(?,?,?,?,?)`)
+    const setTime=db.prepare('INSERT OR REPLACE INTO task_times(task,first,last) VALUES(?,?,?)')
+    const clearTime=db.prepare('DELETE FROM task_times WHERE task=?')
     const update=db.prepare('UPDATE tasks SET day=?,title=?,points=?,version=version+1 WHERE id=?')
     for(const title of names) {
       const series=weekdays ? randomUUID() : null
@@ -49,6 +54,8 @@ export function schedule(db:DatabaseSync,user:User,child:string,data:Record<stri
         const old=previous.shift()
         if(old) update.run(day,title,points,old.id)
         const id=old?.id ?? insert.run(user.family,child,day,title,points).lastInsertRowid
+        if(typeof first==='number' && typeof last==='number') setTime.run(id,first,last)
+        else if(old && first===null) clearTime.run(id)
         link.run(id,materialId??null,series,weekdays?JSON.stringify(weekdays):null,typeof end==='string'?end:null)
       }
     }
