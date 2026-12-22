@@ -163,7 +163,7 @@ function App() {
       <div className="dashboard">
       <aside>
       <Timetable key={'table'+view.childId} server={view.now} tasks={view.tasks} selected={selected} open={openTask}/>
-      <Focus key={'timer'+view.childId}/>
+      {view.role==='child' && <Focus key={'timer'+view.childId}/>}
       {view.childId && <Records key={'records'+view.childId} view={view} busy={busy} request={request}/>}
       {view.role === 'parent' && <Materials items={view.materials} busy={busy}
         save={async input => !!(await request('materials',input))}/>}
