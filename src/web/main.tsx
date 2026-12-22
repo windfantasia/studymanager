@@ -1,4 +1,4 @@
-import { Accounts, Password } from './Accounts.tsx'
+import { Accounts, Password, ParentSettings } from './Accounts.tsx'
 import { Week } from './Week.tsx'
 import { Materials } from './Materials.tsx'
 import { PlanForm } from './PlanForm.tsx'
@@ -26,6 +26,7 @@ function App() {
   const [view, setView] = useState<Dashboard | null>(null)
   const child = useRef('')
   const [error, setError] = useState('')
+  const [settings, showSettings] = useState(false)
   const [busy, setBusy] = useState(false)
   const [selected, select] = useState('')
   const [chosenFilter, setFilter] = useState<string | null>(null)
@@ -50,6 +51,7 @@ function App() {
       if (response.status === 401 || response.status === 204) {
         child.current = ''
         history.replaceState(null,'','#/login')
+        showSettings(false)
         setView(null)
         select('')
         setFilter(null)
@@ -92,8 +94,16 @@ function App() {
   return <main>
     <header><img src="/book.svg" width="42" alt=""/>공부 한 칸
       {view && <span className="account">{view.name}</span>}
+      {view?.role==='parent' && <button className="gear" aria-label="계정 설정" title="계정 설정"
+        aria-haspopup="dialog" onClick={()=>showSettings(true)}>
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+          <path d="M10 2h4l.6 2.5 1.6.7 2.2-1.3 2.7 2.7-1.3 2.2.7 1.6L23 11v4l-2.5.6-.7 1.6 1.3 2.2-2.7 2.7-2.2-1.3-1.6.7L14 24h-4l-.6-2.5-1.6-.7-2.2 1.3-2.7-2.7 1.3-2.2-.7-1.6L1 15v-4l2.5-.6.7-1.6-1.3-2.2 2.7-2.7 2.2 1.3 1.6-.7Z" transform="translate(1.2 .3) scale(.9)"/>
+          <circle cx="12" cy="12" r="3.6"/>
+        </svg>
+      </button>}
       {view && <button className="quiet"  disabled={busy} onClick={() => request('logout',{})}>로그아웃</button>}
     </header>
+    {settings && view?.role==='parent' && <ParentSettings view={view} busy={busy} request={request} close={()=>showSettings(false)}/>}
     {error && <p role="alert">{error}</p>}
     {!view ? <div className="login">
       <div className="welcome">
@@ -117,7 +127,7 @@ function App() {
         <select value={view.childId} disabled={busy} onChange={async e=>{
           if (await request('tasks',undefined,e.target.value)) {select(''); setFilter(null)}
         }}>{view.accounts.map(a=><option value={a.id} key={a.id}>{a.name} ({a.username}){a.enabled?'':' · 중지'}</option>)}</select>
-      </label> : <p>자녀 계정 관리에서 자녀를 먼저 등록해 주세요.</p>)}
+      </label> : <p>오른쪽 위 설정에서 자녀를 먼저 등록해 주세요.</p>)}
       <section className="overview">
         <div><span>{view.role === 'child' ? '나의 학습' : '자녀 학습 현황'}</span>
           <h1>{done} / {view.tasks.length}개 완료</h1>
@@ -127,7 +137,6 @@ function App() {
       </section>
       <div className="dashboard">
       <aside>
-      {view.role==='parent' && <Accounts view={view} busy={busy} request={request}/>}
       <Week key={view.childId} view={view} select={select} selected={selected}/>
       {view.role === 'parent' && <Materials items={view.materials} busy={busy}
         save={async input => !!(await request('materials',input))}/>}
@@ -154,7 +163,6 @@ function App() {
           </div>
         </div>)}
       </details>}
-      <Password view={view} busy={busy} request={request}/>
       </aside>
       <div className="taskList">
         <div className="taskHeading">

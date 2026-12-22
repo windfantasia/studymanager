@@ -1,10 +1,34 @@
-import React, {useState} from 'react'
+import React, {useEffect, useRef, useState} from 'react'
 import type {Dashboard} from '../shared/model.ts'
 
 type Props = {
   view:Dashboard
   busy:boolean
   request:(path:string, body:object) => Promise<boolean | undefined>
+}
+
+function Panel({title,children,inDialog,open}: {title:string;children:React.ReactNode;inDialog:boolean;open?:boolean}) {
+  return !inDialog ? <details open={open}><summary>{title}</summary>{children}</details>
+    : <div className="settingsPanel">{children}</div>
+}
+
+export function ParentSettings(props:Props & {close:()=>void}) {
+  const dialog=useRef<HTMLDialogElement>(null)
+  const [password,setPassword]=useState(false)
+  useEffect(()=>{ dialog.current?.showModal() },[])
+  return <dialog ref={dialog} className="settings" aria-labelledby="settingsTitle" onClose={props.close}>
+    <div className="settingsTop">
+      <div className="row">
+        <h2 id="settingsTitle">계정 설정</h2>
+        <button aria-label="설정 닫기" className="quiet" onClick={()=>dialog.current?.close()}>×</button>
+      </div>
+      <div className="row">
+        <button aria-pressed={!password} disabled={props.busy} onClick={()=>setPassword(false)}>자녀 계정 관리</button>
+        <button aria-pressed={password} disabled={props.busy} onClick={()=>setPassword(true)}>내 비밀번호 변경</button>
+      </div>
+    </div>
+    {password ? <Password {...props}/> : <Accounts {...props}/>}
+  </dialog>
 }
 
 export function Accounts({view,busy,request}: Props) {
@@ -19,8 +43,7 @@ export function Accounts({view,busy,request}: Props) {
     return ok
   }
   return <div className="accounts">
-    <details open={admin}>
-      <summary>{admin ? '가족 계정 등록' : '자녀 계정 관리'}</summary>
+    <Panel inDialog={!admin} open title="가족 계정 등록">
       <form onSubmit={async e=>{
         e.preventDefault()
         const form=e.currentTarget
@@ -58,14 +81,13 @@ export function Accounts({view,busy,request}: Props) {
           <button disabled={busy}>재설정 후 로그아웃</button>
         </form>}
       </div>)}
-    </details>
+    </Panel>
   </div>
 }
 
-export function Password({busy,request}:Props) {
+export function Password({busy,request,view}:Props) {
   const [error,setError]=useState('')
-  return <details>
-    <summary>내 비밀번호 변경</summary>
+  return <Panel inDialog={view.role==='parent'} title="내 비밀번호 변경">
     <form onSubmit={async e=>{
       e.preventDefault()
       const data = new FormData(e.currentTarget)
@@ -76,9 +98,9 @@ export function Password({busy,request}:Props) {
       <label>현재 비밀번호<input type="password" name="current" required autoComplete="current-password"/></label>
       <label>새 비밀번호<input type="password" name="password" required autoComplete="new-password"/></label>
       <label>새 비밀번호 확인<input type="password" name="repeat" required autoComplete="new-password"/></label>
-      <p>8자 이상 입력하세요. 자녀는 숫자 4자리도 가능합니다.</p>
+      <p>8자 이상 입력하세요.</p>
       <button disabled={busy}>변경 후 모든 기기 로그아웃</button>
       <div role="status">{error}</div>
     </form>
-  </details>
+  </Panel>
 }

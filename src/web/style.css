@@ -174,3 +174,26 @@ header {flex-wrap:wrap}
 .trashActions {display:flex;gap:10px}
 .trashActions button {flex:1;min-height:44px;padding:10px 4px}
 .trashActions .purge {color:#982e21;background:#fff0eb;border:1px solid #e5b4a9}
+
+header:has(.gear) {gap:6px;flex-wrap:nowrap}
+header:has(.gear) .account {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header:has(.gear) .quiet {flex:none}
+.gear {display:grid;place-items:center;background:transparent;color:#164e43;flex:0 0 44px;height:44px;padding:0}
+.gear:hover,.gear:focus-visible {background:#e1ebe5}
+body:has(.settings[open]) {overflow:hidden}
+.settings {color:inherit;border:none;border-radius:24px;width:min(500px,94vw);max-width:none;max-height:88dvh;overflow:auto;overscroll-behavior:contain;padding:0;box-shadow:0 16px 64px #12382b33}
+.settings::backdrop {background:#102c2666}
+.settingsTop {position:sticky;top:0;background:white;padding:14px 18px;border-bottom:1px solid #dedfd5}
+.settingsTop h2 {font-size:22px;margin:0}
+.settingsTop .quiet {font-size:28px;line-height:1;padding:8px;width:44px}
+.settingsTop .row:last-child {margin-top:12px;gap:6px}
+.settingsTop .row:last-child button {padding:12px 2px;font-size:15px}
+.settingsPanel form {margin:0;max-width:none;border:0;box-shadow:none;padding:20px}
+.settingsPanel form label:first-child {margin-top:0}
+.settingsPanel .person form {padding:14px 0 0}
+@media(max-width:380px) {
+  header:has(.gear) {font-size:17px;gap:3px}
+  header:has(.gear) img {width:32px}
+  .settingsTop {padding-inline:12px}
+  .settingsTop .row:last-child button {font-size:14px}
+}

@@ -31,6 +31,7 @@ test('관리자만 초기 생성, 부모 권한 제한, 기록 연결과 자격 
   const view=await (await req('tasks',child)).json()
   assert.equal(view.tasks.length,1)
   assert.equal(view.role,'child')
+  assert.equal((await req('password',child,{current:'0123',password:'9876'})).status,403)
   assert.deepEqual(view.accounts,[])
   assert.equal((await req('accounts',child,add)).status,403)
   assert.equal((await req('accounts',parent,{id:'admin',action:'reset',password:'fake-pass'})).status,403)

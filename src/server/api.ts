@@ -68,6 +68,7 @@ export function createApi(db: DatabaseSync, admin?: string, secure = true) {
     if (!session || session.expires <= Date.now()) return fail(401)
     const user = session.user
     if (path === '/api/password') {
+      if (user.role === 'child') return fail(403)
       const auth = authenticate(user.id,data.current)
       if (auth !== 200) return fail(auth === 401 ? 403 : auth)
       const status = updatePassword(db,user,data.password)
