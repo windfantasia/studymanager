@@ -222,6 +222,22 @@ test('관리자 → 부모 → 자녀 등록 및 공용 기기 계정 전환', a
   await modal.getByLabel('시작일').fill('2027-01-04')
   await modal.getByLabel('반복 일정').selectOption('workdays')
   await modal.getByLabel('종료일').fill('2027-01-10')
+  for(const width of [390,820,1324]) {
+    await page.setViewportSize({width,height:900})
+    const dates=modal.locator('.dateField')
+    assert.equal(await dates.count(),2)
+    assert.ok(await dates.evaluateAll(fields=>fields.every(field=>{
+      const input=field.querySelector('input')!
+      const style=getComputedStyle(input)
+      const box=field.getBoundingClientRect()
+      const content=style.opacity==='0' ? field.querySelector('.dateText')! : input
+      const rect=content.getBoundingClientRect()
+      const padding=content===input ? parseFloat(style.paddingTop) : 0
+      return Math.abs(rect.top+padding+parseFloat(getComputedStyle(content).lineHeight)/2
+        -box.top-box.height/2)<1 && rect.left>=box.left && rect.right<=box.right
+    })), '시작일과 종료일 세로 정렬 '+width)
+  }
+  await page.setViewportSize({width:390,height:900})
   await click('10개 과제 등록')
   await modal.waitFor({state:'detached'})
   const english=page.locator('article').filter({hasText:'영어'})

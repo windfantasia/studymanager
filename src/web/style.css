@@ -45,9 +45,12 @@ fieldset label,fieldset input,fieldset select {min-inline-size:0;max-inline-size
   width:100%;
   min-width:0;
   max-width:100%;
+  /* Safari aligns date segments to the top of a tall content box. */
+  box-sizing:border-box;
   height:54px;
+  line-height:26px;
   margin:0;
-  padding:0;
+  padding:14px 0;
   border:0;
   border-radius:0;
   background:transparent;
@@ -62,7 +65,7 @@ fieldset label,fieldset input,fieldset select {min-inline-size:0;max-inline-size
 @supports (-webkit-touch-callout: none) {
   .dateField {position:relative;display:flex;align-items:center;min-height:56px}
   .dateText {display:block;line-height:1.5;pointer-events:none}
-  .dateField input[type="date"] {position:absolute;inset:0;height:100%;opacity:0}
+  .dateField input[type="date"] {position:absolute;inset:0;height:100%;padding:0;opacity:0}
 }
 fieldset label:first-child {margin-top:0}
 .dates {display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin-top:8px}
