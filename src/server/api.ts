@@ -1,3 +1,4 @@
+import { schedule } from './schedules.ts'
 import { accounts, initialize, manage, matches, updatePassword } from './accounts.ts'
 import { saveMaterial } from './materials.ts'
 import { registerPlan } from './plans.ts'
@@ -87,11 +88,11 @@ export function createApi(db: DatabaseSync, admin?: string, secure = true) {
       const status = saveMaterial(db, session.user, data)
       return status === 200 ? reply(session.user) : fail(status)
     }
-    if (path === '/api/plans') {
+    if (path === '/api/plans' || path === '/api/schedules') {
       const children = accounts(db,user).filter(a => a.role === 'child')
       const target = children.find(a => a.id === (selected || children[0]?.id))
       if (!target || !target.enabled) return fail(403)
-      const status = registerPlan(db,user,data,target.id)
+      const status = path === '/api/schedules' ? schedule(db,user,target.id,data) : registerPlan(db,user,data,target.id)
       return status === 200 ? reply(session.user) : fail(status)
     }
     if (path !== '/api/tasks') return fail(404)

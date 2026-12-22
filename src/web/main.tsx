@@ -26,6 +26,7 @@ function App() {
   const [view, setView] = useState<Dashboard | null>(null)
   const child = useRef('')
   const [error, setError] = useState('')
+  const [editor,openEditor]=useState<{source:Task;copy:boolean} | null>(null)
   const [settings, showSettings] = useState(false)
   const [busy, setBusy] = useState(false)
   const [selected, select] = useState('')
@@ -51,6 +52,7 @@ function App() {
       if (response.status === 401 || response.status === 204) {
         child.current = ''
         history.replaceState(null,'','#/login')
+        openEditor(null)
         showSettings(false)
         setView(null)
         select('')
@@ -62,8 +64,10 @@ function App() {
         const next: Dashboard = await response.json()
         if (current !== sequence.current) return
         offset.current = next.now - Date.now()
-        child.current = next.childId
+
         history.replaceState(null,'','#/'+next.role)
+        if (child.current && child.current !== next.childId) openEditor(null)
+        child.current = next.childId
         setView(next)
         setError('')
         return true
@@ -140,8 +144,12 @@ function App() {
       <Week key={view.childId} view={view} select={select} selected={selected}/>
       {view.role === 'parent' && <Materials items={view.materials} busy={busy}
         save={async input => !!(await request('materials',input))}/>}
-      {view.role === 'parent' && view.accounts.some(a=>a.id===view.childId && a.enabled) && <PlanForm key={view.childId} materials={view.materials} today={seoulDay(view.now)} busy={busy}
-        submit={async plan => !!(await request('plans', plan))}/>}
+      {view.role === 'parent' && view.accounts.some(a=>a.id===view.childId && a.enabled) && <>
+        <PlanForm key={view.childId} view={view} today={seoulDay(view.now)} busy={busy}
+          submit={async plan => !!(await request('schedules',plan))}/>
+        {editor && <PlanForm {...editor} view={view} today={seoulDay(view.now)} busy={busy}
+          close={()=>openEditor(null)} submit={async plan=>!!(await request('schedules',plan))}/>}
+      </>}
       {view.role === 'parent' && !!view.deleted?.length && <details>
         <summary>삭제한 과제 ({view.deleted.length})</summary>
         {view.deleted.map(task => <div key={task.id} className="trashItem">
@@ -189,9 +197,15 @@ function App() {
               }
             }}>삭제</button>}
           </div>
+          {task.series && <span className="repeatTag">↻ 반복</span>}
           {task.subject && <small>{[task.subject, task.book].filter(Boolean).join(' · ')}</small>}
           <h2>{task.title}</h2>
           <div className="meta"><Timer task={task} offset={offset.current}/>+{task.points} P</div>
+          {view.role==='parent' && view.accounts.some(a=>a.id===view.childId && a.enabled) &&
+            <div className="taskTools">
+              {task.state==='ready' && <button onClick={()=>openEditor({source:task,copy:false})}>수정</button>}
+              <button onClick={()=>openEditor({source:task,copy:true})}>복사</button>
+            </div>}
           {view.role === 'child' && (task.state === 'active' ? act('submit','완료 요청') :
             ['ready','retry'].includes(task.state) && act('start',task.state === 'ready' ? '공부 시작' : '다시 시작'))}
           {view.role === 'parent' && task.state === 'pending' &&

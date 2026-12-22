@@ -2,12 +2,13 @@ export type User = { family: string; id: string; role: 'admin' | 'parent' | 'chi
 export type Account = Pick<User,'id'|'role'> & {username:string; name:string; enabled:number}
 export type Material = { id: number; subject: string; book: string }
 export type Task = {
+  materialId?: number | null; series?: string | null; weekdays?: string | null; untilDay?: string | null
   subject: string | null; book: string | null
   id: number; title: string; day: string; points: number; version: number
   state: 'ready' | 'active' | 'pending' | 'retry' | 'done'
   elapsed: number; started: number | null
 }
-export type DeletedTask = Pick<Task, 'id' | 'title' | 'day' | 'version' | 'state' | 'points'>
+export type DeletedTask = Pick<Task, 'id' | 'title' | 'day' | 'version' | 'state' | 'points' | 'series'>
 export type Dashboard = { name:string; accounts:Account[]; legacy:boolean; childId:string; deleted: DeletedTask[]; role: User['role']; tasks: Task[]; materials: Material[]; balance: number; now: number }
 export const transitions = {
   start: { role: 'child', from: ['ready', 'retry'], to: 'active' },
