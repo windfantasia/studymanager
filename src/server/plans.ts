@@ -27,7 +27,8 @@ export function registerPlan(db: DatabaseSync, user: User, input: Record<string,
     if (typeof materialId === 'number') {
       db.prepare('INSERT INTO plan_materials(plan,material) VALUES(?,?)').run(plan.lastInsertRowid, materialId)
     }
-    const insert = db.prepare('INSERT INTO tasks(family,child,day,title,points) VALUES(?,?,?,?,?)')
+    const insert = db.prepare(`INSERT INTO tasks(id,family,child,day,title,points)
+      SELECT last_id+1,?,?,?,?,? FROM task_sequence WHERE singleton=1`)
     const link = db.prepare('INSERT INTO plan_tasks(plan,task) VALUES(?,?)')
     for (const day of dates) {
       const task = insert.run(user.family, child, day, title.trim(), points)

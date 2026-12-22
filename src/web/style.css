@@ -160,7 +160,7 @@ button:focus-visible,summary:focus-visible {outline:3px solid #cd7537;outline-of
 .taskMeta span {margin-right:auto}
 article .deleteTask {margin:0;background:transparent;color:#a53729;width:auto;font-size:15px;padding:10px;min-height:44px}
 .deleteTask:hover,.deleteTask:focus-visible {background:#fff0eb}
-.trashItem {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;border-top:1px solid #dedfd5;overflow-wrap:anywhere}
+.trashItem {display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:14px 20px;border-top:1px solid #dedfd5;overflow-wrap:anywhere}
 .trashItem small {color:#536861}
 .trashItem button {width:auto;flex:none;padding:10px 15px}
 .adminPage {max-width:720px;margin:auto}
@@ -170,3 +170,7 @@ article .deleteTask {margin:0;background:transparent;color:#a53729;width:auto;fo
 .person form {padding:0}
 .account {max-width:32%;overflow-wrap:anywhere}
 header {flex-wrap:wrap}
+
+.trashActions {display:flex;gap:10px}
+.trashActions button {flex:1;min-height:44px;padding:10px 4px}
+.trashActions .purge {color:#982e21;background:#fff0eb;border:1px solid #e5b4a9}

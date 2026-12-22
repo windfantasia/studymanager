@@ -7,7 +7,7 @@ import { transitions, type Task, type User, type Dashboard, type DeletedTask, ty
 export function openStudy(path: string) {
   const db = new DatabaseSync(path)
   db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000')
-  for (const file of ['001.sql', '002.sql', '003.sql', '004.sql', '005.sql']) {
+  for (const file of ['001.sql', '002.sql', '003.sql', '004.sql', '005.sql', '006.sql']) {
     db.exec(readFileSync(new URL('../../migrations/' + file, import.meta.url), 'utf8'))
   }
   return db
@@ -49,9 +49,22 @@ export function dashboard(db: DatabaseSync, user: User, selected?:string): Dashb
   return { name, accounts:list, childId, legacy:user.role !== 'child' && hasLegacy(db), role: user.role, tasks, materials, deleted, balance: Number(row.balance), now: Date.now() }
 }
 
+// Called inside the task transition transaction after role, version and trash checks.
+function purgeTask(db: DatabaseSync, id: number) {
+  const plan = db.prepare('SELECT plan FROM plan_tasks WHERE task=?').get(id)
+  for (const table of ['sessions','approvals','credits','deleted_tasks','plan_tasks']) {
+    db.prepare(`DELETE FROM ${table} WHERE task=?`).run(id)
+  }
+  db.prepare('DELETE FROM tasks WHERE id=?').run(id)
+  if (plan && !db.prepare('SELECT 1 FROM plan_tasks WHERE plan=?').get(plan.plan)) {
+    db.prepare('DELETE FROM plan_materials WHERE plan=?').run(plan.plan)
+    db.prepare('DELETE FROM study_plans WHERE id=?').run(plan.plan)
+  }
+}
+
 export function change(db: DatabaseSync, user: User, id: number, version: number,
                        action: string, now = Date.now()) {
-  const trash = action === 'delete' || action === 'restore'
+  const trash = action === 'delete' || action === 'restore' || action === 'purge'
   if (!trash && !Object.hasOwn(transitions, action)) return 400
   const rule = transitions[action as keyof typeof transitions]
   if ((trash ? 'parent' : rule.role) !== user.role) return 403
@@ -61,7 +74,12 @@ export function change(db: DatabaseSync, user: User, id: number, version: number
     if (!task || (user.role === 'child' && task.child !== user.id)) return 404
     if (task.version !== version) return 409
     const deleted = !!db.prepare('SELECT 1 FROM deleted_tasks WHERE task=?').get(id)
-    if (deleted !== (action === 'restore')) return 409
+    if (deleted !== (action === 'restore' || action === 'purge')) return 409
+    if (action === 'purge') {
+      purgeTask(db,id)
+      db.exec('COMMIT')
+      return 200
+    }
     if (trash) {
       if (action === 'restore') {
         db.prepare('DELETE FROM deleted_tasks WHERE task=?').run(id)

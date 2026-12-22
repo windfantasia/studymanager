@@ -138,9 +138,20 @@ function App() {
         {view.deleted.map(task => <div key={task.id} className="trashItem">
           <div><small>{task.day} · {labels[task.state]}</small><br/>{task.title}
             {task.state === 'done' && <small> · 복원 시 +{task.points} P</small>}</div>
-          <button disabled={busy} onClick={() => request('tasks', {
-            id:task.id, version:task.version, action:'restore'
-          })}>복원</button>
+          <div className="trashActions">
+            <button disabled={busy} onClick={() => request('tasks', {
+              id:task.id, version:task.version, action:'restore'
+            })}>복원</button>
+            <button className="purge" disabled={busy} onClick={() => {
+              if (window.confirm([
+                task.day + ' · ' + task.title,
+                '이 과제를 삭제할까요?',
+                '학습 시간과 승인·포인트 기록도 삭제되며 복원할 수 없습니다.'
+              ].join('\n'))) {
+                void request('tasks',{id:task.id,version:task.version,action:'purge'})
+              }
+            }}>삭제</button>
+          </div>
         </div>)}
       </details>}
       <Password view={view} busy={busy} request={request}/>
