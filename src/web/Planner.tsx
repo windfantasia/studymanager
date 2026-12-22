@@ -1,5 +1,5 @@
 import {Popup} from './Popup.tsx'
-import React,{useEffect,useRef,useState} from 'react'
+import React,{useEffect,useLayoutEffect,useRef,useState} from 'react'
 import type {Task} from '../shared/model.ts'
 import {seoulDay} from '../shared/calendar.ts'
 import {clock,currentTasks,range,slotAt} from '../shared/slots.ts'
@@ -31,6 +31,56 @@ export function Now({tasks,server,open}:Props) {
   </div>
 }
 
+// Overlay scrollbars disappear at rest on iOS and macOS. Keep the track
+// outside the native scroll area so it never covers a lesson or its buttons.
+function ScheduleScroll({children}:{children:React.ReactNode}) {
+  const list=useRef<HTMLDivElement>(null)
+  const content=useRef<HTMLDivElement>(null)
+  const track=useRef<HTMLDivElement>(null)
+  const thumb=useRef<HTMLDivElement>(null)
+  const grab=useRef(0)
+  useLayoutEffect(()=>{
+    const el=list.current!, bar=track.current!, handle=thumb.current!
+    function sync(){
+      const height=el.clientHeight
+      const max=el.scrollHeight-height
+      bar.hidden=max<=0
+      if(max<=0) return
+      const size=Math.max(32,height*height/el.scrollHeight)
+      const progress=Math.min(1,Math.max(0,el.scrollTop/max))
+      handle.style.height=size+'px'
+      handle.style.transform='translateY('+progress*(height-size)+'px)'
+    }
+    const observer=new ResizeObserver(sync)
+    observer.observe(el)
+    observer.observe(content.current!)
+    el.addEventListener('scroll',sync,{passive:true})
+    sync()
+    return ()=>{observer.disconnect();el.removeEventListener('scroll',sync)}
+  },[])
+  function seek(e:React.PointerEvent<HTMLDivElement>){
+    const el=list.current!
+    const y=e.clientY-e.currentTarget.getBoundingClientRect().top-grab.current
+    el.scrollTop=y*(el.scrollHeight-el.clientHeight)/(el.clientHeight-thumb.current!.getBoundingClientRect().height)
+  }
+  return <div className="slotFrame">
+    <div className="slotList" ref={list} aria-label="30분 단위 시간표" role="region" tabIndex={0}>
+      <div ref={content}>{children}</div>
+    </div>
+    <div className="slotTrack" ref={track} aria-hidden="true" hidden
+      onPointerDown={e=>{
+        if(e.button!==0) return
+        e.currentTarget.setPointerCapture(e.pointerId)
+        const rect=thumb.current!.getBoundingClientRect()
+        grab.current=e.clientY>=rect.top && e.clientY<=rect.bottom ? e.clientY-rect.top : rect.height/2
+        seek(e)
+      }}
+      onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId)) seek(e)}}>
+      <div ref={thumb}/>
+    </div>
+  </div>
+}
+
 export function Timetable({tasks,server,open,selected,add}:Props & {selected:string;add?:(slot:number)=>void}) {
   const [period,setPeriod]=useState(0)
   const day=selected||seoulDay(server)
@@ -49,7 +99,7 @@ export function Timetable({tasks,server,open,selected,add}:Props & {selected:str
     </div>
     <div className="periods">{['하루 전체','오전','오후','저녁'].map((label,i)=>
       <button key={label} aria-pressed={period===i} onClick={()=>setPeriod(i)}>{label}</button>)}</div>
-    <div className="slotList" key={period} aria-label="30분 단위 시간표" role="region" tabIndex={0}>
+    <ScheduleScroll key={period}>
       {slots.map((entries,i)=>{
         if(i<from || i>=to || (!entries.length && (i<18 || i>=42))) return null
         return <div className={'timeRow'+(current===i?' current':'')} key={i}>
@@ -64,7 +114,7 @@ export function Timetable({tasks,server,open,selected,add}:Props & {selected:str
           </div>
         </div>
       })}
-    </div>
+    </ScheduleScroll>
     {loose>0 && <small>시간 미지정 · {loose}개</small>}
   </div>
 }

@@ -6,6 +6,20 @@ import { chromium, type Page } from 'playwright'
 import { createApp } from '../src/server/app.ts'
 import { openStudy, seed } from '../src/server/study.ts'
 
+async function checkScheduleScroll(page:Page) {
+  const track=page.locator('.slotTrack')
+  await track.waitFor()
+  await track.scrollIntoViewIfNeeded()
+  const bar=await track.boundingBox()
+  assert.ok(bar)
+  await page.mouse.click(bar.x+bar.width/2,bar.y+bar.height-2)
+  await page.waitForFunction(()=>{
+    const el=document.querySelector('.slotList')!
+    const handle=document.querySelector('.slotTrack > div')!
+    return el.scrollTop>0 && Math.abs(handle.getBoundingClientRect().bottom-el.getBoundingClientRect().bottom)<1
+  })
+}
+
 test('자녀와 부모가 별도 브라우저 세션에서 학습을 완료한다', { timeout: 90000 }, async t => {
   const db = openStudy(':memory:')
   seed(db)
@@ -248,11 +262,13 @@ test('관리자 → 부모 → 자녀 등록 및 공용 기기 계정 전환', a
   await click('1개 과제 등록')
   await page.locator('.subjectCard h2').filter({hasText:'둘째만 읽기'}).waitFor()
   assert.equal(await page.locator('.timeRow').count(),24)
+  await checkScheduleScroll(page)
   await click('오후')
   assert.equal(await page.locator('.timeRow').count(),12)
   assert.equal(await page.locator('.lesson').count(),0)
   await click('저녁')
   assert.equal(await page.locator('.timeRow').count(),6)
+  await page.locator('.slotTrack').waitFor({state:'hidden'})
   await click('오전')
   assert.equal(await page.locator('.lesson').count(),2)
   await page.locator('.lesson').filter({hasText:'09:00–10:00'}).first().click()
@@ -309,11 +325,13 @@ test('관리자 → 부모 → 자녀 등록 및 공용 기기 계정 전환', a
   assert.equal(await page.locator('button.blankSlot').count(),0)
   await page.locator('.subjectCard h2').filter({hasText:'둘째만 읽기'}).waitFor()
   assert.equal(await page.locator('.timeRow').count(),24)
+  await checkScheduleScroll(page)
   await click('오후')
   assert.equal(await page.locator('.timeRow').count(),12)
   assert.equal(await page.locator('.lesson').count(),0)
   await click('저녁')
   assert.equal(await page.locator('.timeRow').count(),6)
+  await page.locator('.slotTrack').waitFor({state:'hidden'})
   await click('오전')
   assert.equal(await page.locator('.lesson').count(),2)
   await page.locator('.lesson').filter({hasText:'09:00–10:00'}).first().click()

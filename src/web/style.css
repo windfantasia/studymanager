@@ -236,7 +236,15 @@ textarea {font:inherit;width:100%;display:block;margin-top:6px;border:1px solid 
 .scheduleTitle {display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .scheduleTitle h2 {margin:0}
 .scheduleTitle span {font-size:13px;color:#536861}
-.slotList {max-height:clamp(360px,60vh,700px);overflow:auto;scrollbar-width:thin}
+.slotFrame {position:relative}
+.slotList {max-height:clamp(360px,60vh,700px);overflow:auto;scrollbar-width:none}
+.slotList::-webkit-scrollbar {display:none}
+.slotTrack {position:absolute;inset:0 -17px 0 auto;width:17px;touch-action:none;cursor:pointer;user-select:none}
+.slotTrack::before,.slotTrack > div {position:absolute;inset:0 5px auto;border-radius:8px}
+.slotTrack::before {content:"";height:100%;background:#dce7e2}
+.slotTrack > div {background:#438573;cursor:grab}
+.slotTrack:hover > div,.slotTrack:active > div {background:#166553}
+.slotTrack:active > div {cursor:grabbing}
 .timeRow {display:grid;grid-template-columns:62px minmax(0,1fr);border-top:1px solid #e3ebe6;align-items:center;padding:4px 0}
 .slotTime {font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;padding-left:4px}
 .slotTime small {font-size:12px;font-weight:400;margin:0}
