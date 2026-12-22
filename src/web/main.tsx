@@ -1,3 +1,4 @@
+import { Accounts, Password } from './Accounts.tsx'
 import { Week } from './Week.tsx'
 import { Materials } from './Materials.tsx'
 import { PlanForm } from './PlanForm.tsx'
@@ -23,7 +24,7 @@ function Timer({task, offset}: {task: Task; offset: number}) {
 
 function App() {
   const [view, setView] = useState<Dashboard | null>(null)
-  const [role, setRole] = useState('child')
+  const child = useRef('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [selected, select] = useState('')
@@ -36,31 +37,35 @@ function App() {
   const sequence = useRef(0)
   const writing = useRef(false)
 
-  async function request(path = 'tasks', body?: object) {
+  async function request(path = 'tasks', body?: object, target = child.current) {
     if (writing.current) return
     const current = ++sequence.current
     if (body) { writing.current = true; setBusy(true) }
     try {
-      const response = await fetch('/api/'+path, {
+      const response = await fetch('/api/'+path+'?child='+encodeURIComponent(target), {
         method: body ? 'POST' : 'GET', headers: {'Content-Type':'application/json'},
         body: JSON.stringify(body), cache:'no-store', signal: AbortSignal.timeout(8000)
       })
       if (current !== sequence.current) return
       if (response.status === 401 || response.status === 204) {
+        child.current = ''
+        history.replaceState(null,'','#/login')
         setView(null)
         select('')
         setFilter(null)
-        setError(path === 'login' ? '역할과 비밀번호를 확인해 주세요.' : '')
+        setError(path === 'login' ? '아이디와 비밀번호를 확인해 주세요.' : '')
       } else if (response.status === 429) {
         setError('로그인 시도가 너무 많습니다. 5분 후 다시 시도해 주세요.')
       } else if (response.ok) {
         const next: Dashboard = await response.json()
         if (current !== sequence.current) return
         offset.current = next.now - Date.now()
+        child.current = next.childId
+        history.replaceState(null,'','#/'+next.role)
         setView(next)
         setError('')
         return true
-      } else if (path !== 'plans') {
+      } else if (!['plans','accounts','password'].includes(path)) {
         setError(response.status === 409 ? '이미 변경된 과제예요. 잠시 후 새로고침됩니다.' : '요청을 처리하지 못했습니다.')
       }
     } catch {
@@ -86,7 +91,7 @@ function App() {
 
   return <main>
     <header><img src="/book.svg" width="42" alt=""/>공부 한 칸
-      {view && <span className="account">{view.role === 'parent' ? '부모' : '자녀'}</span>}
+      {view && <span className="account">{view.name}</span>}
       {view && <button className="quiet"  disabled={busy} onClick={() => request('logout',{})}>로그아웃</button>}
     </header>
     {error && <p role="alert">{error}</p>}
@@ -97,16 +102,22 @@ function App() {
       </div>
       <form onSubmit={e => {
       e.preventDefault()
-      void request('login',{role,password:new FormData(e.currentTarget).get('password')})
+      void request('login',Object.fromEntries(new FormData(e.currentTarget)))
     }}>
-      <h1>누가 사용할까요?</h1>
-      <div className="row">{['child','parent'].map(r =>
-        <button type="button" key={r} aria-pressed={role === r} onClick={() => setRole(r)}>
-          {r === 'child' ? '자녀' : '부모'}
-        </button>)}</div>
+      <h1>공부 한 칸 로그인</h1>
+      <label>아이디<input name="username" required autoComplete="username" autoCapitalize="none"/></label>
       <label>비밀번호<input type="password" name="password" required autoComplete="current-password"/></label>
       <button disabled={busy}>로그인</button>
-    </form></div> : <>
+    </form></div> : view.role === 'admin' ? <div className="adminPage">
+      <section><h1>계정 관리</h1>부모와 자녀의 계정을 등록하고 관리합니다.</section>
+      <Accounts view={view} busy={busy} request={request}/>
+      <Password view={view} busy={busy} request={request}/>
+    </div> : <>
+      {view.role==='parent' && (view.childId ? <label>학습할 자녀
+        <select value={view.childId} disabled={busy} onChange={async e=>{
+          if (await request('tasks',undefined,e.target.value)) {select(''); setFilter(null)}
+        }}>{view.accounts.map(a=><option value={a.id} key={a.id}>{a.name} ({a.username}){a.enabled?'':' · 중지'}</option>)}</select>
+      </label> : <p>자녀 계정 관리에서 자녀를 먼저 등록해 주세요.</p>)}
       <section className="overview">
         <div><span>{view.role === 'child' ? '나의 학습' : '자녀 학습 현황'}</span>
           <h1>{done} / {view.tasks.length}개 완료</h1>
@@ -116,10 +127,11 @@ function App() {
       </section>
       <div className="dashboard">
       <aside>
-      <Week view={view} select={select} selected={selected}/>
+      {view.role==='parent' && <Accounts view={view} busy={busy} request={request}/>}
+      <Week key={view.childId} view={view} select={select} selected={selected}/>
       {view.role === 'parent' && <Materials items={view.materials} busy={busy}
         save={async input => !!(await request('materials',input))}/>}
-      {view.role === 'parent' && <PlanForm materials={view.materials} today={seoulDay(view.now)} busy={busy}
+      {view.role === 'parent' && view.accounts.some(a=>a.id===view.childId && a.enabled) && <PlanForm key={view.childId} materials={view.materials} today={seoulDay(view.now)} busy={busy}
         submit={async plan => !!(await request('plans', plan))}/>}
       {view.role === 'parent' && !!view.deleted?.length && <details>
         <summary>삭제한 과제 ({view.deleted.length})</summary>
@@ -131,6 +143,7 @@ function App() {
           })}>복원</button>
         </div>)}
       </details>}
+      <Password view={view} busy={busy} request={request}/>
       </aside>
       <div className="taskList">
         <div className="taskHeading">

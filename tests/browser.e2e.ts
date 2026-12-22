@@ -1,3 +1,4 @@
+import { family } from './fixture.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { serve } from '@hono/node-server'
@@ -8,7 +9,8 @@ import { openStudy, seed } from '../src/server/study.ts'
 test('자녀와 부모가 별도 브라우저 세션에서 학습을 완료한다', { timeout: 90000 }, async t => {
   const db = openStudy(':memory:')
   seed(db)
-  const app = createApp(db, 'parent-test', 'child-test', false)
+  family(db)
+  const app = createApp(db, undefined, false)
   const server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port: 0 })
   t.after(() => { server.close(); db.close() })
   await new Promise<void>((resolve, reject) => {
@@ -29,8 +31,8 @@ test('자녀와 부모가 별도 브라우저 세션에서 학습을 완료한�
     page.setDefaultTimeout(16000)
     page.on('pageerror', e => errors.push(e.message))
     await page.goto(url)
-    await click(page, role === 'parent' ? '부모' : '자녀')
-    await page.getByLabel('비밀번호').fill(role + '-test')
+    await page.getByLabel('아이디').fill(role)
+    await page.getByLabel('비밀번호',{exact:true}).fill(role + '-test')
     await click(page, '로그인')
     await page.getByText('시작 전').waitFor()
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
@@ -109,7 +111,7 @@ test('자녀와 부모가 별도 브라우저 세션에서 학습을 완료한�
   }
   await startDate.evaluate(input => { input.style.removeProperty('box-sizing') })
   await startDate.fill(originalDate)
-  await parent.locator('select').selectOption({label:'영어 · 기초 단어'})
+  await parent.locator('select[name=material]').selectOption({label:'영어 · 기초 단어'})
   await parent.getByLabel('학습 내용').fill('영어 단어 10개 쓰기')
   await parent.locator('.dates button').nth(2).click()
   await click(parent, '2개 과제 등록')
@@ -146,6 +148,57 @@ test('자녀와 부모가 별도 브라우저 세션에서 학습을 완료한�
   await parent.getByText('1 / 3개 완료').waitFor()
   assert.equal(await parent.locator('article').count(),3)
   await click(parent, '로그아웃')
-  await parent.getByLabel('비밀번호').waitFor()
+  await parent.getByLabel('비밀번호',{exact:true}).waitFor()
   assert.deepEqual(errors, [])
+})
+
+test('관리자 → 부모 → 자녀 등록 및 공용 기기 계정 전환', async t => {
+  const db=openStudy(':memory:')
+  t.after(()=>db.close())
+  const app=createApp(db,'admin-test',false)
+  const server=serve({fetch:app.fetch,hostname:'127.0.0.1',port:0})
+  t.after(()=>{server.close()})
+  await new Promise<void>(resolve=>server.once('listening',resolve))
+  const addr=server.address()
+  assert.ok(addr && typeof addr!=='string')
+  const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL || undefined})
+  t.after(()=>browser.close())
+  const page=await browser.newPage({viewport:{width:390,height:900}})
+  page.setDefaultTimeout(6000)
+  await page.goto('http://127.0.0.1:'+addr.port)
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
+  async function login(username:string,password:string,role:string) {
+    await page.getByRole('heading',{name:'공부 한 칸 로그인'}).waitFor()
+    await page.getByLabel('아이디',{exact:true}).fill(username)
+    await page.getByLabel('비밀번호',{exact:true}).fill(password)
+    await click('로그인')
+    await page.waitForURL('**/#/'+role)
+  }
+  async function register(name:string,username:string,password:string,role:string) {
+    const form=page.locator('.accounts form').first()
+    await form.getByLabel('이름').fill(name)
+    await form.getByLabel('아이디').fill(username)
+    await form.getByLabel('초기 비밀번호').fill(password)
+    await click(role+' 등록')
+    await page.locator('.person').filter({hasText:username}).waitFor()
+  }
+  await login('admin','admin-test','admin')
+  await register('엄마','mom','test-mother','부모')
+  await click('로그아웃')
+  await login('mom','test-mother','parent')
+  await page.getByText('자녀 계정 관리',{exact:true}).click()
+  await register('첫째','kid1','1234','자녀')
+  await register('둘째','kid2','4321','자녀')
+  await page.getByLabel('학습할 자녀').selectOption({label:'둘째 (kid2)'})
+  await page.getByText('주간 학습 계획 추가').click()
+  await page.getByLabel('학습 내용').fill('둘째만 읽기')
+  await click('1개 과제 등록')
+  await page.getByText('둘째만 읽기').waitFor()
+  await click('로그아웃')
+  await login('kid1','1234','child')
+  await page.getByText('조건에 맞는 과제가 없습니다.').waitFor()
+  assert.equal(await page.locator('.accounts').count(),0)
+  await click('로그아웃')
+  await login('kid2','4321','child')
+  await page.getByText('둘째만 읽기').waitFor()
 })

@@ -1,3 +1,4 @@
+import { family } from './fixture.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createApi } from '../src/server/api.ts'
@@ -10,13 +11,14 @@ const parent = { id: 'parent', family: 'home', role: 'parent' } as const
 test('부모만 주간 계획을 등록하고 자녀는 날짜 순으로 과제를 받는다', async t => {
   const db = openStudy(':memory:')
   t.after(() => db.close())
-  const api = createApi(db, 'parent-pass', 'child-pass')
+  family(db,'parent-pass','child-pass')
+  const api = createApi(db)
   const request = (path: string, cookie: string, data?: object) =>
     api(new Request('https://study/api/' + path, {
       method: data ? 'POST' : 'GET', body: JSON.stringify(data),
       headers: {cookie, 'Content-Type': 'application/json'}
     }))
-  const login = async (role: string) => (await request('login', '', {role, password:role+'-pass'}))
+  const login = async (role: string) => (await request('login', '', {username:role, password:role+'-pass'}))
     .headers.get('set-cookie')!.split(';')[0]
   const child = await login('child')
   const adult = await login('parent')
@@ -25,8 +27,8 @@ test('부모만 주간 계획을 등록하고 자녀는 날짜 순으로 과제�
   assert.equal((await request('plans', adult, {...plan, child:'other'})).status, 200)
   assert.equal((await request('plans', adult, {...plan, days:[...plan.days].reverse()})).status, 409)
   const result = await (await request('tasks', child)).json()
-  assert.deepEqual(result.tasks.map((task: {day:string}) => task.day), ['2026-12-28','2027-01-03'])
-  assert.equal(result.tasks[0].points, 15)
+  assert.deepEqual(result.tasks.filter((t: {title:string}) => t.title === plan.title).map((task: {day:string}) => task.day), ['2026-12-28','2027-01-03'])
+  assert.equal(result.tasks.find((t: {title:string}) => t.title === plan.title).points, 15)
   assert.equal(result.balance, 0)
 })
 

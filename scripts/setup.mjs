@@ -5,8 +5,7 @@ const password = () => randomBytes(18).toString('base64url')
 try {
   writeFileSync('.env', [
     'LOCAL_HTTP=1',
-    'PARENT_PASSWORD=' + password(),
-    'CHILD_PASSWORD=' + password(),
+    'ADMIN_PASSWORD=' + password(),
     ''
   ].join('\n'), {flag: 'wx', mode: 0o600})
   console.log('로컬 계정을 만들었습니다. 비밀번호는 .env에서 확인하세요.')

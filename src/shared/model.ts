@@ -1,4 +1,5 @@
-export type User = { family: string; id: string; role: 'parent' | 'child' }
+export type User = { family: string; id: string; role: 'admin' | 'parent' | 'child' }
+export type Account = Pick<User,'id'|'role'> & {username:string; name:string; enabled:number}
 export type Material = { id: number; subject: string; book: string }
 export type Task = {
   subject: string | null; book: string | null
@@ -7,7 +8,7 @@ export type Task = {
   elapsed: number; started: number | null
 }
 export type DeletedTask = Pick<Task, 'id' | 'title' | 'day' | 'version' | 'state' | 'points'>
-export type Dashboard = { deleted: DeletedTask[]; role: User['role']; tasks: Task[]; materials: Material[]; balance: number; now: number }
+export type Dashboard = { name:string; accounts:Account[]; legacy:boolean; childId:string; deleted: DeletedTask[]; role: User['role']; tasks: Task[]; materials: Material[]; balance: number; now: number }
 export const transitions = {
   start: { role: 'child', from: ['ready', 'retry'], to: 'active' },
   submit: { role: 'child', from: ['active'], to: 'pending' },

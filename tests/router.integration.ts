@@ -1,3 +1,4 @@
+import { family } from './fixture.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { openStudy, seed } from '../src/server/study.ts'
@@ -7,11 +8,12 @@ test('Hono 라우팅과 보안 쿠키, 비공개 경로 보호', async t => {
   const db = openStudy(':memory:')
   t.after(() => db.close())
   seed(db)
-  const app = createApp(db, 'parent-test', 'child-test')
+  family(db)
+  const app = createApp(db)
   const login = await app.request('/api/login', {
     method: 'POST',
     headers: {'Content-Type':'application/json'},
-    body: JSON.stringify({role:'child',password:'child-test'})
+    body: JSON.stringify({username:'child',password:'child-test'})
   })
   assert.equal(login.status, 200)
   const cookie = login.headers.get('set-cookie')!

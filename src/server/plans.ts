@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { User } from '../shared/model.ts'
 import { sevenDays } from '../shared/calendar.ts'
 
-export function registerPlan(db: DatabaseSync, user: User, input: Record<string, unknown>) {
+export function registerPlan(db: DatabaseSync, user: User, input: Record<string, unknown>, child = 'child') {
   if (user.role !== 'parent') return 403
   const { title, points, days } = input
   if (typeof title !== 'string' || !title.trim() || title.trim().length > 100 ||
@@ -14,8 +14,6 @@ export function registerPlan(db: DatabaseSync, user: User, input: Record<string,
   const week = sevenDays(dates[0])
   if (dates.length !== days.length || !dates.every(day => week.includes(day))) return 400
 
-  // The prototype has one child per family. Never trust a client-supplied child ID.
-  const child = 'child'
   db.exec('BEGIN IMMEDIATE')
   try {
     const { materialId } = input

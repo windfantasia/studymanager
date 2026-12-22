@@ -1,3 +1,4 @@
+import { family } from './fixture.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -40,14 +41,15 @@ test('두 세션에서 완료 요청, 권한 위조 차단, 중복 지급 차단
   const db = openStudy(':memory:')
   t.after(() => db.close())
   seed(db)
-  const api = createApi(db,'parent-test','child-test')
+  family(db)
+  const api = createApi(db)
   const call = (path:string,cookie='',body?:object) => api(new Request('https://study/api/'+path,{
     method:body?'POST':'GET',headers:{cookie,'Content-Type':'application/json'},body:JSON.stringify(body)
   }))
-  const login = async (role:string) => (await call('login','',{role,password:role+'-test'}))
+  const login = async (role:string) => (await call('login','',{username:role,password:role+'-test'}))
     .headers.get('set-cookie')!.split(';')[0]
   assert.equal((await call('tasks')).status,401)
-  assert.equal((await call('login','',{role:'parent',password:'child-test'})).status,401)
+  assert.equal((await call('login','',{username:'parent',password:'child-test'})).status,401)
   const c = await login('child'), p = await login('parent')
   const send = async (cookie:string,action:string,version:number) =>
     (await call('tasks',cookie,{id:1,version,action,role:'parent'})).status
@@ -80,11 +82,12 @@ test('포인트 기록 실패 시 승인 이력과 과제 상태를 함께 롤�
 test('자녀만 네 자리 PIN을 허용하고 연속 실패 제한은 계정별로 적용한다', async t => {
   const db = openStudy(':memory:')
   t.after(() => db.close())
-  assert.throws(() => createApi(db, '4321', 'child-test'))
-  assert.throws(() => createApi(db, 'parent-test', 'ab12'))
-  const api = createApi(db, 'parent-test', '0123')
+  assert.throws(() => createApi(db, '4321'))
+
+  family(db,'parent-test','0123')
+  const api = createApi(db)
   const login = async (role:string, password:string) => (await api(new Request('https://study/api/login', {
-    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({role,password})
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username:role,password})
   }))).status
   assert.equal(await login('child','0123'),200)
   for (let n = 0; n < 4; n++) assert.equal(await login('child','0000'),401)

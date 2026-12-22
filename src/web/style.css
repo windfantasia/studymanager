@@ -163,3 +163,10 @@ article .deleteTask {margin:0;background:transparent;color:#a53729;width:auto;fo
 .trashItem {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;border-top:1px solid #dedfd5;overflow-wrap:anywhere}
 .trashItem small {color:#536861}
 .trashItem button {width:auto;flex:none;padding:10px 15px}
+.adminPage {max-width:720px;margin:auto}
+.accounts input[type=checkbox] {width:20px;height:20px;vertical-align:middle}
+.person {padding:18px;border-top:1px solid #dedfd5;overflow-wrap:anywhere}
+.person > button {width:auto;font-size:14px;padding:10px;margin:6px 4px 0 0;color:#164e43;background:#ebf2ee}
+.person form {padding:0}
+.account {max-width:32%;overflow-wrap:anywhere}
+header {flex-wrap:wrap}
