@@ -153,13 +153,12 @@ function App() {
           if (await request('tasks',undefined,e.target.value)) {select(''); setFilter(null)}
         }}>{view.accounts.map(a=><option value={a.id} key={a.id}>{a.name} ({a.username}){a.enabled?'':' · 중지'}</option>)}</select>
       </label> : <p>오른쪽 위 설정에서 자녀를 먼저 등록해 주세요.</p>)}
-      <section className="overview">
-        <div><span>{view.role === 'child' ? '나의 학습' : '자녀 학습 현황'}</span>
-          <h1>{done} / {view.tasks.length}개 완료</h1>
-        </div>
-        <div className="balance"><span>보유 포인트</span><b>★ {view.balance} P</b></div>
-        <img src="/study.svg" alt=""/>
-      </section>
+      <div className="studySummary">
+        <h1>{view.role==='child'?'나의 학습':'자녀 학습 현황'}</h1>
+        <span>{done} / {view.tasks.length}개 완료</span>
+        <span className="points">보유 포인트 <b>★ {view.balance} P</b></span>
+        {view.role==='child' && <Focus key={view.childId}/>}
+      </div>
       <Week key={view.childId} view={view} select={select} selected={selected}>
         <Now server={view.now} tasks={view.tasks} open={openTask}/>
       </Week>
@@ -178,7 +177,6 @@ function App() {
       <aside>
       <Timetable key={view.childId+selected} server={view.now} tasks={view.tasks} selected={selected} open={openTask}
         add={canAdd ? slot=>openEditor({slot}) : undefined}/>
-      {view.role==='child' && <Focus key={'timer'+view.childId}/>}
       {view.childId && <Records key={'records'+view.childId} view={view} busy={busy} request={request}/>}
       {view.role === 'parent' && !!view.deleted?.length && <details>
         <summary>삭제한 과제 ({view.deleted.length})</summary>

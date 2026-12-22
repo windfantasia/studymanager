@@ -103,11 +103,7 @@ article small + h2 {margin-top:4px}
 header {margin-bottom:24px}
 .account {margin-left:auto;font-size:14px;color:#46635b}
 header .quiet {margin-left:0;padding:10px 4px}
-.welcome,.overview img {display:none}
-.overview {display:flex;align-items:center;justify-content:space-between;gap:12px}
-.overview h1 {margin:4px 0 0;font-size:clamp(20px,5vw,32px)}
-.overview span {display:block;color:#c4e6da;font-size:14px}
-.balance b {display:block;margin-top:4px;font-size:20px}
+.welcome {display:none}
 .taskHeading,.filters {display:flex;align-items:center;gap:8px}
 .taskHeading h2 {margin:0;font-size:23px}
 .taskHeading span {font-weight:600;color:#567168;font-size:16px}
@@ -129,11 +125,6 @@ button:focus-visible,summary:focus-visible {outline:3px solid #cd7537;outline-of
   .welcome h2 {font-size:clamp(24px,2.6vw,34px);line-height:1.4;letter-spacing:-1px;text-align:center}
   .login form {align-self:center;width:100%;max-width:none;border:0;box-shadow:none;margin:0;padding:clamp(32px,4vw,58px)}
   .login h1 {font-size:clamp(24px,2.4vw,30px);margin-bottom:28px}
-  .overview {justify-content:flex-start;padding:20px 4%;height:150px;margin-bottom:24px;gap:5%}
-  .overview img {display:block;margin-left:auto;height:126px}
-  .overview span {font-size:16px}
-  .balance {padding-left:5%;border-left:1px solid #ffffff40}
-  .balance b {font-size:30px}
   .dashboard {display:grid;grid-template-columns:minmax(312px,40%) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
   .week {padding:16px}
   .strip button {min-height:80px}
@@ -147,9 +138,6 @@ button:focus-visible,summary:focus-visible {outline:3px solid #cd7537;outline-of
 @media (min-width: 1024px) {
   .dashboard {grid-template-columns:minmax(355px,36%) minmax(0,1fr)}
   .week {padding:20px}
-  .overview {height:168px}
-  .overview img {height:148px}
-  .overview h1 {font-size:36px}
   .taskList {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:16px 8px}
   .filters {margin:0;justify-self:end}
   .taskList > article,.taskList > p {grid-column:1/-1;margin:0}
@@ -260,6 +248,21 @@ button.blankSlot:hover {background:#edf5f0}
 .lesson+.lesson {margin-top:4px}
 .lesson span {grid-column:1/-1;font-size:12px;font-weight:500}
 .lesson em {font-size:13px;font-style:normal;margin-left:6px}
+.studySummary {display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;margin:0 0 16px;font-size:16px}
+.studySummary h1 {font-size:21px;margin:0}
+.studySummary .points {display:flex;gap:8px;align-items:center}
+.points b {background:#fff0c2;color:#77451b;border-radius:18px;padding:5px 10px;font-variant-numeric:tabular-nums}
+.focusButton {display:flex;align-items:center;justify-content:center;gap:6px;margin-left:auto;width:auto;padding:11px 16px;font-size:15px;font-variant-numeric:tabular-nums}
+.focus {padding:8px 22px 24px}
+.focus small {display:block;color:#52645f;margin-top:14px}
+@media(max-width:680px){
+  .studySummary {display:grid;grid-template-columns:auto 1fr;gap:10px 6px;font-size:14px}
+  .studySummary h1 {font-size:17px}
+  .studySummary .points {justify-self:end;gap:4px;overflow-wrap:anywhere}
+  .studySummary > span:not(.points) {grid-column:1;grid-row:2}
+  .focusButton {grid-column:2;grid-row:1;font-size:14px;padding:11px 8px}
+  .studySummary:not(:has(.focusButton)) .points {grid-row:2}
+}
 .focus strong {font-size:36px;font-variant-numeric:tabular-nums}
 .focus select {width:auto;margin:0}
 .focus .row {justify-content:space-between;margin-top:10px}
@@ -281,9 +284,6 @@ button.blankSlot:hover {background:#edf5f0}
   .achievement strong,.achievement progress,.achievement small:last-child {grid-column:1/-1}
   .now {grid-column:auto;align-items:start;flex-direction:column-reverse;justify-content:center}
   .now time {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .overview {height:auto;padding:16px 24px;margin-bottom:16px}
-  .overview img {height:80px}
-  .overview h1 {font-size:28px}
   .week .meta {margin-top:8px}
 }
 @media(max-width:460px){

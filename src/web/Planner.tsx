@@ -1,3 +1,4 @@
+import {Popup} from './Popup.tsx'
 import React,{useEffect,useRef,useState} from 'react'
 import type {Task} from '../shared/model.ts'
 import {seoulDay} from '../shared/calendar.ts'
@@ -69,6 +70,7 @@ export function Timetable({tasks,server,open,selected,add}:Props & {selected:str
 }
 
 export function Focus() {
+  const [opened,setOpened]=useState(false)
   const [minutes,setMinutes]=useState(25)
   const [left,setLeft]=useState(1500)
   const [end,setEnd]=useState(0)
@@ -106,9 +108,17 @@ export function Focus() {
     setLeft(duration)
     setEnd(Date.now()+duration*1000)
   }
-  return <div className="planner focus">
-    <h2>집중 타이머</h2>
-    <div className="row"><strong>{String(Math.floor(left/60)).padStart(2,'0')}:{String(left%60).padStart(2,'0')}</strong>
+  const time=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0')
+  return <>
+    <button className="focusButton" aria-haspopup="dialog" onClick={()=>setOpened(true)}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <circle cx="12" cy="14" r="8"/><path d="M9 2h6M12 2v4m6 2 2-2m-8 4v4l3 2"/>
+      </svg>
+      집중 타이머{!left?' · 완료':end||left<minutes*60?' · '+time:''}
+    </button>
+    {opened && <Popup title="집중 타이머" close={()=>setOpened(false)}>
+    <div className="focus">
+    <div className="row"><strong>{time}</strong>
       <select aria-label="집중 시간" disabled={!!end} value={minutes} onChange={e=>{
         setMinutes(Number(e.target.value));setLeft(Number(e.target.value)*60)
       }}>{[1,5,10,15,20,25,30,40,45,50,60].map(m=><option key={m} value={m}>{m}분</option>)}</select>
@@ -120,4 +130,6 @@ export function Focus() {
     <div role="status">{!left && '집중 시간 끝! 잠시 쉬어 가세요.'}</div>
     <small>과제 학습 시간은 공부 시작을 눌러 기록해요.</small>
   </div>
+    </Popup>}
+  </>
 }
