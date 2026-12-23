@@ -11,7 +11,7 @@ type Props = {
   source?:Task; copy?:boolean; slot?:number; close:()=>void
 }
 
-function DateField({label,value,set,min}:{label:string;value:string;set:(date:string)=>void;min?:string}) {
+export function DateField({label,value,set,min}:{label:string;value:string;set:(date:string)=>void;min?:string}) {
   return <label>{label}
     <span className="dateField">
       <span className="dateText" aria-hidden="true">{value ? value.replaceAll('-', '. ') + '.' : '날짜 선택'}</span>

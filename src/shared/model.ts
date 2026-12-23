@@ -12,7 +12,11 @@ export type Task = {
 }
 export type DeletedTask = Pick<Task, 'id' | 'title' | 'day' | 'version' | 'state' | 'points' | 'series'>
 type Reward = {id:number;name:string;price:number}
+export type EpiLesson = {
+  months:string[]; month:string; days:string[]; day:string; notices:string[]; titles:string[]
+}
 export type Dashboard = {
+  epiUrl?:string; epiTasks?:{lesson:string;title:string;task:number}[]
   ledger:{amount:number;reason:string;at:number}[]
   rewards:Reward[]
   requests:(Reward & {reward:number;status:'pending'|'accept'|'reject';at:number})[]

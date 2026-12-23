@@ -47,3 +47,27 @@ test('관리자만 초기 생성, 부모 권한 제한, 기록 연결과 자격 
   assert.equal((await req('login','',{username:'admin',password:'test-admin'})).status,401)
   await login('admin','changed-test')
 })
+
+test('5회 연속 실패 시 재시작 후에도 10분간 잠기며 추가 시도로 연장되지 않는다',async t=>{
+  const db=openStudy(':memory:')
+  t.after(()=>db.close())
+  t.mock.timers.enable({apis:['Date'],now:Date.UTC(2026,0,1)})
+  let api=createApi(db,'test-admin')
+  const login=(password:string)=>api(new Request('https://study/api/login',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({username:'ADMIN',password})
+  }))
+  assert.equal((await login('wrong')).status,401)
+  assert.equal((await login('test-admin')).status,200)
+  for(let i=0;i<4;i++) assert.equal((await login('wrong')).status,401)
+  const blocked=await login('wrong')
+  assert.equal(blocked.status,429)
+  assert.equal(blocked.headers.get('Retry-After'),'600')
+  api=createApi(db)
+  t.mock.timers.tick(599999)
+  const last=await login('test-admin')
+  assert.equal(last.status,429)
+  assert.equal(last.headers.get('Retry-After'),'1')
+  t.mock.timers.tick(1)
+  assert.equal((await login('test-admin')).status,200)
+})

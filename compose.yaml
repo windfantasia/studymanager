@@ -4,6 +4,7 @@ services:
     platform: linux/arm64
     restart: unless-stopped
     environment:
+      EPI_PAGE_ID: ${EPI_PAGE_ID:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set initial admin password}
     ports:
       - "127.0.0.1:3000:3000"

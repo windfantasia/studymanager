@@ -8,7 +8,7 @@ import { transitions, type Task, type User, type Dashboard, type DeletedTask, ty
 export function openStudy(path: string) {
   const db = new DatabaseSync(path)
   db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000')
-  for (const file of ['001.sql', '002.sql', '003.sql', '004.sql', '005.sql', '006.sql', '007.sql', '008.sql', '009.sql']) {
+  for (const file of ['001.sql', '002.sql', '003.sql', '004.sql', '005.sql', '006.sql', '007.sql', '008.sql', '009.sql', '010.sql', '011.sql']) {
     db.exec(readFileSync(new URL('../../migrations/' + file, import.meta.url), 'utf8'))
   }
   return db
@@ -46,7 +46,12 @@ export function dashboard(db: DatabaseSync, user: User, selected?:string): Dashb
   const deleted = user.role === 'parent' ? db.prepare(`
     SELECT t.id,title,day,version,state,points,si.series FROM tasks t JOIN deleted_tasks d ON t.id=d.task LEFT JOIN schedule_items si ON si.task=t.id
     WHERE family=? AND child=? ORDER BY d.deleted_at DESC,t.id DESC`).all(user.family,childId) as unknown as DeletedTask[] : []
-  return { name, accounts:list, childId, legacy:user.role !== 'child' && hasLegacy(db), role: user.role, tasks, materials, deleted, ...records(db,user.family,childId), now: Date.now() }
+  const epi=user.role==='parent' ? {
+    epiUrl:String(db.prepare('SELECT url FROM epi_sources WHERE parent=?').get(user.id)?.url ?? ''),
+    epiTasks:db.prepare('SELECT e.* FROM epi_tasks e JOIN tasks t ON t.id=e.task WHERE t.family=? AND t.child=?')
+      .all(user.family,childId) as unknown as Dashboard['epiTasks']
+  } : {}
+  return { ...epi, name, accounts:list, childId, legacy:user.role !== 'child' && hasLegacy(db), role: user.role, tasks, materials, deleted, ...records(db,user.family,childId), now: Date.now() }
 }
 
 // Called inside the task transition transaction after role, version and trash checks.

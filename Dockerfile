@@ -10,6 +10,8 @@ RUN CI=true pnpm prune --prod
 FROM node:24.24.0-bookworm-slim
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN node_modules/.bin/playwright install --with-deps --only-shell chromium && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/dist ./dist
 COPY package.json ./
 COPY migrations ./migrations

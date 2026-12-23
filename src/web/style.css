@@ -302,3 +302,20 @@ button.blankSlot:hover {background:#edf5f0}
   .registrationBar {gap:4px}
   .registrationBar > button {padding:12px 2px;font-size:13px;flex:auto;white-space:nowrap}
 }
+
+.registrationBar {flex-wrap:wrap}
+.epi fieldset {border:0;margin:0;padding:0;min-width:0}
+.epiDates {display:grid;grid-template-columns:2fr 3fr;gap:12px;margin-top:18px}
+.epi .epiDates label {margin:0}
+.epiNotice {padding:12px;background:#fff4d9;border-radius:12px}
+.epi .epiItem {display:flex;align-items:flex-start;gap:10px;margin:0;padding:12px 0;border-bottom:1px solid #dae6e1;overflow-wrap:anywhere}
+.epiItem input {flex:none;width:20px;height:20px;margin:2px 0;accent-color:#126452}
+.epiItem small {display:block;color:#865123}
+.epi [role=alert] {color:#982e21}
+@media(max-width:640px) {
+  .registrationBar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+.login .rememberId {display:flex;align-items:center;gap:9px;cursor:pointer;margin:16px 0}
+.login .rememberId input {width:20px;height:20px;margin:0;accent-color:#126452}
+.login [role=alert] {color:#962c1d;line-height:1.55;word-break:keep-all}

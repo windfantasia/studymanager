@@ -1,3 +1,4 @@
+import { fetchLesson, isEpiUrl } from './epi.ts'
 import { rewardAction } from './rewards.ts'
 import { schedule } from './schedules.ts'
 import { accounts, initialize, manage, matches, updatePassword } from './accounts.ts'
@@ -10,25 +11,30 @@ import { change, dashboard } from './study.ts'
 
 export function createApi(db: DatabaseSync, admin?: string, secure = true) {
   initialize(db,admin)
-  const failures = new Map<string, {count:number; expires:number}>()
+  let importing=false
+  const clearFailures=db.prepare('DELETE FROM login_failures WHERE account=?')
+  const failureState=db.prepare('SELECT failures,locked_until FROM login_failures WHERE account=?')
+  const recordFailure=db.prepare('INSERT OR REPLACE INTO login_failures(account,failures,locked_until) VALUES(?,?,?)')
   const sessions = new Map<string, {user: User; expires: number}>()
   const cookie = (value: string, seconds: number) =>
     'sid=' + value + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + seconds + (secure ? '; Secure' : '')
 
   function revoke(id:string) {
     for (const [token,session] of sessions) if (session.user.id === id) sessions.delete(token)
-    failures.delete(id)
+    clearFailures.run(id)
   }
 
   function authenticate(id:string, password:unknown) {
-    const last = failures.get(id)
-    const count = last && last.expires > Date.now() ? last.count : 0
-    if (count >= 5) return 429
+    const last=failureState.get(id)
+    const until=Number(last?.locked_until ?? 0)
+    if (until>Date.now()) return 429
     if (!matches(db,id,password)) {
-      if (id) failures.set(id,{count:count+1,expires:Date.now()+300000})
-      return count === 4 ? 429 : 401
+      if (!id) return 401
+      const count=until ? 1 : Number(last?.failures ?? 0)+1
+      recordFailure.run(id,count,count===5 ? Date.now()+600_000 : 0)
+      return count===5 ? 429 : 401
     }
-    failures.delete(id)
+    clearFailures.run(id)
     return 200
   }
 
@@ -38,6 +44,13 @@ export function createApi(db: DatabaseSync, admin?: string, secure = true) {
     const selected = url.searchParams.get('child') ?? ''
     const token = req.headers.get('cookie')?.match(/(?:^|; *)sid=([a-f0-9]+)/)?.[1] ?? ''
     const fail = (status: number) => new Response(null, { status })
+    const locked=(id:string)=>{
+      const until=Number(failureState.get(id)?.locked_until)
+      return new Response(null,{status:429,headers:{
+        'Retry-After':String(Math.max(1,Math.ceil((until-Date.now())/1000))),
+        'Cache-Control':'no-store'
+      }})
+    }
     const reply = (user: User, sid?: string) => {
       const headers = new Headers({'Cache-Control':'no-store'})
       if (sid) headers.set('Set-Cookie', cookie(sid, 43200))
@@ -59,6 +72,7 @@ export function createApi(db: DatabaseSync, admin?: string, secure = true) {
       const user = db.prepare('SELECT id,family,role FROM accounts WHERE username=? AND enabled=1')
         .get(data.username.trim()) as User | undefined
       const status = authenticate(user?.id ?? '',data.password)
+      if (status===429 && user) return locked(user.id)
       if (!user || status !== 200) return fail(status)
       const sid = randomBytes(32).toString('hex')
       sessions.delete(token)
@@ -69,9 +83,28 @@ export function createApi(db: DatabaseSync, admin?: string, secure = true) {
     const session = sessions.get(token)
     if (!session || session.expires <= Date.now()) return fail(401)
     const user = session.user
+    if(path==='/api/epi') {
+      if(user.role!=='parent') return fail(403)
+      const {url:link,month,day}=data
+      if(!isEpiUrl(link)||(month!==undefined && typeof month!=='string')||
+        (day!==undefined && typeof day!=='string')) return fail(400)
+      if(importing) return fail(429)
+      importing=true
+      try {
+        const lesson=await fetchLesson(month,day)
+        if(sessions.get(token)!==session) return fail(401)
+        db.prepare('INSERT OR REPLACE INTO epi_sources(parent,url) VALUES(?,?)').run(user.id,link)
+        return Response.json(lesson,{headers:{'Cache-Control':'no-store'}})
+      } catch {
+        return fail(502)
+      } finally {
+        importing=false
+      }
+    }
     if (path === '/api/password') {
       if (user.role === 'child') return fail(403)
       const auth = authenticate(user.id,data.current)
+      if (auth===429) return locked(user.id)
       if (auth !== 200) return fail(auth === 401 ? 403 : auth)
       const status = updatePassword(db,user,data.password)
       if (status !== 200) return fail(status)

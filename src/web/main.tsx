@@ -1,3 +1,4 @@
+import {EpiImport} from './EpiImport.tsx'
 import {Popup} from './Popup.tsx'
 import {Now,Timetable,Focus} from './Planner.tsx'
 import {range} from '../shared/slots.ts'
@@ -26,18 +27,35 @@ function Timer({task, offset}: {task: Task; offset: number}) {
   return <strong>{Math.floor(seconds/60)}분 {seconds%60}초</strong>
 }
 
+const savedIdKey='study.savedUsername'
+function savedId() {
+  try { return localStorage.getItem(savedIdKey) ?? '' }
+  catch { return '' }
+}
+
 function App() {
+  const [remembered,remember]=useState(savedId)
+  function saveId(id:string) {
+    remember(id)
+    try {
+      if(id) localStorage.setItem(savedIdKey,id)
+      else localStorage.removeItem(savedIdKey)
+    } catch { /* Storage may be disabled on shared devices. */ }
+  }
   const [view, setView] = useState<Dashboard | null>(null)
   const child = useRef('')
   const [error, setError] = useState('')
-  const [editor,openEditor]=useState<{source?:Task;copy?:boolean;slot?:number;panel?:'materials'|'reward'} | null>(null)
+  const [editor,openEditor]=useState<{source?:Task;copy?:boolean;slot?:number;panel?:'epi'|'materials'|'reward'} | null>(null)
   const [settings, showSettings] = useState(false)
   const [busy, setBusy] = useState(false)
   const [selected, select] = useState('')
   const [chosenFilter, setFilter] = useState<string | null>(null)
   const filter = chosenFilter ?? (view?.role === 'child' ? 'open' : 'all')
   const tasks = view?.tasks.filter(task => !selected || task.day === selected) ?? []
-  const visible = tasks.filter(task => filter === 'all' || (filter === 'open' ? task.state !== 'done' : task.state === filter))
+  const visible = tasks.filter(task => {
+    if (filter === 'open') return task.state !== 'done' && (view?.role !== 'child' || task.state !== 'pending')
+    return filter === 'all' || task.state === filter
+  })
   const groups=new Map<string,Task[]>()
   for(const t of visible) {
     const name=t.subject||'미분류'
@@ -76,7 +94,9 @@ function App() {
         setFilter(null)
         setError(path === 'login' ? '아이디와 비밀번호를 확인해 주세요.' : '')
       } else if (response.status === 429) {
-        setError('로그인 시도가 너무 많습니다. 5분 후 다시 시도해 주세요.')
+        const seconds=Number(response.headers.get('Retry-After')||600)
+        const retry=new Date(Date.now()+seconds*1000).toLocaleTimeString('ko-KR')
+        setError('비밀번호를 5회 연속 틀려 10분간 로그인이 제한됩니다. '+retry+'부터 다시 시도해 주세요.')
       } else if (response.ok) {
         const next: Dashboard = await response.json()
         if (current !== sequence.current) return
@@ -129,7 +149,7 @@ function App() {
       {view && <button className="quiet"  disabled={busy} onClick={() => request('logout',{})}>로그아웃</button>}
     </header>
     {settings && view?.role==='parent' && <ParentSettings view={view} busy={busy} request={request} close={()=>showSettings(false)}/>}
-    {error && <p role="alert">{error}</p>}
+    {view && error && <p role="alert">{error}</p>}
     {!view ? <div className="login">
       <div className="welcome">
         <img src="/study.svg" alt=""/>
@@ -137,11 +157,18 @@ function App() {
       </div>
       <form onSubmit={e => {
       e.preventDefault()
-      void request('login',Object.fromEntries(new FormData(e.currentTarget)))
+      const data=new FormData(e.currentTarget)
+      const username=String(data.get('username')).trim()
+      void request('login',{username,password:data.get('password')}).then(ok=>{
+        if(ok) saveId(data.has('remember')?username:'')
+      })
     }}>
       <h1>공부 한 칸 로그인</h1>
-      <label>아이디<input name="username" required autoComplete="username" autoCapitalize="none"/></label>
+      <label>아이디<input name="username" defaultValue={remembered} required autoComplete="username" autoCapitalize="none"/></label>
       <label>비밀번호<input type="password" name="password" required autoComplete="current-password"/></label>
+      <label className="rememberId"><input type="checkbox" name="remember" defaultChecked={!!remembered}
+        onChange={e=>{if(!e.target.checked) saveId('')}}/>아이디 저장</label>
+      {error && <p role="alert">{error}</p>}
       <button disabled={busy}>로그인</button>
     </form></div> : view.role === 'admin' ? <div className="adminPage">
       <section><h1>계정 관리</h1>부모와 자녀의 계정을 등록하고 관리합니다.</section>
@@ -166,7 +193,10 @@ function App() {
         <button disabled={!canAdd||busy} onClick={()=>openEditor({})}>＋ 과제 등록</button>
         <button disabled={busy} onClick={()=>openEditor({panel:'materials'})}>과목 · 교재 관리</button>
         <button disabled={!canAdd||busy} onClick={()=>openEditor({panel:'reward'})}>보상 등록</button>
-        {editor?.panel==='materials' ? <Popup title="과목 · 교재 관리" close={closeEditor}>
+        <button disabled={!canAdd||busy} onClick={()=>openEditor({panel:'epi'})}>에피영어숙제가져오기</button>
+        {editor?.panel==='epi' && canAdd ? <EpiImport key={view.childId} view={view} close={closeEditor} busy={busy}
+          remember={epiUrl=>setView(old=>old?.role==='parent'?{...old,epiUrl}:old)}
+          submit={async plan=>!!(await request('schedules',plan))}/> : editor?.panel==='materials' ? <Popup title="과목 · 교재 관리" close={closeEditor}>
           <Materials items={view.materials} busy={busy} save={async input=>!!(await request('materials',input))}/>
         </Popup> : editor && canAdd && (editor.panel==='reward' ?
           <Popup title="보상 등록" close={closeEditor}><RewardForm request={request} busy={busy} close={closeEditor}/></Popup> :

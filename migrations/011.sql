@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS login_failures (
+  account TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+  failures INTEGER NOT NULL CHECK(failures BETWEEN 1 AND 5),
+  locked_until INTEGER NOT NULL
+);
