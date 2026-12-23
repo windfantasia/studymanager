@@ -1,0 +1,14 @@
+[Unit]
+Description=StudyManager and WordPress NAS backup
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+RequiresMountsFor=/mnt/study-nas
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/study-backup/backup.env
+ExecStart=/usr/local/sbin/study-backup
+Nice=15
+IOSchedulingClass=idle
+UMask=0077

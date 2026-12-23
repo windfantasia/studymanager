@@ -1,0 +1,43 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+exec 9>/run/study-backup.lock
+flock -n 9
+: "${RESTIC_REPOSITORY:?}" "${RESTIC_PASSWORD_FILE:?}"
+case "$RESTIC_REPOSITORY" in
+  /mnt/study-nas/*)
+    mountpoint -q /mnt/study-nas
+    [[ $(findmnt -n -o SOURCE -T /mnt/study-nas) == "${NAS_SOURCE:?}" ]] ;;
+  sftp:*) ;;
+  *) echo "Expected a NAS repository" >&2; exit 1 ;;
+esac
+restic cat config >/dev/null
+stage=$(mktemp -d /var/tmp/study-backup.XXXXXXXX)
+trap 'rm -rf -- "$stage"' EXIT
+cd "$stage"
+python3 - <<'PY'
+import sqlite3
+src=sqlite3.connect("file:/docker/studymanager/data/study.sqlite?mode=ro",uri=True)
+dest=sqlite3.connect("study.sqlite")
+src.backup(dest)
+if dest.execute("PRAGMA integrity_check").fetchone()!=("ok",):
+    raise RuntimeError("SQLite integrity check failed")
+dest.close()
+PY
+docker exec wordpress-db sh -ec 'MYSQL_PWD="$MARIADB_PASSWORD" mariadb-dump --single-transaction --quick --skip-lock-tables --no-tablespaces -u"$MARIADB_USER" "$MARIADB_DATABASE"' > wordpress.sql
+grep -q '^-- Dump completed' wordpress.sql
+docker exec wordpress tar -C /var/www/html -cf - . > wordpress.tar
+docker exec studymanager-lan-1 tar -C /data -cf - . > caddy.tar
+tar -C /docker --exclude=studymanager/data --exclude=studymanager/backups -cf config.tar studymanager wordpress/.env wordpress/docker-compose.yml
+containers=(studymanager-study-1 studymanager-lan-1 studymanager-gateway-1 wordpress wordpress-db)
+docker inspect --format '{{.Config.Image}} {{.Image}}' "${containers[@]}" > images.txt
+while read -r tag id; do
+  [[ $(docker image inspect -f '{{.Id}}' "$tag") == "$id" ]]
+done < images.txt
+docker image save -o images.tar $(cut -d' ' -f1 images.txt)
+for file in *.tar; do tar tf "$file" >/dev/null; done
+sha256sum *.tar *.sql *.sqlite images.txt > SHA256SUMS
+export TZ=Asia/Seoul
+restic backup --tag study-202 --stdin-from-command --stdin-filename study-202.tar -- tar cf - SHA256SUMS images.txt study.sqlite wordpress.sql config.tar wordpress.tar caddy.tar images.tar
+restic check
+restic forget --tag study-202 --group-by tags --keep-daily 7 --prune
