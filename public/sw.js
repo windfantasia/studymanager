@@ -1,7 +1,7 @@
 // Only cache the public shell. Never cache family data or queue mutations.
 const cacheName = 'study-shell-v1'
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(['/', '/book.svg', '/study.svg'])))
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(['/', '/book.svg?v=sky', '/study.svg?v=sky'])))
 })
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()))
 self.addEventListener('fetch', event => {

@@ -137,7 +137,7 @@ function App() {
   }, [signedIn])
 
   return <main>
-    <header><img src="/book.svg" width="42" alt=""/>공부 한 칸
+    <header><img src="/book.svg?v=sky" width="42" alt=""/>공부 한 칸
       {view && <span className="account">{view.name}</span>}
       {view?.role==='parent' && <button className="gear" aria-label="계정 설정" title="계정 설정"
         aria-haspopup="dialog" onClick={()=>showSettings(true)}>
@@ -152,7 +152,7 @@ function App() {
     {view && error && <p role="alert">{error}</p>}
     {!view ? <div className="login">
       <div className="welcome">
-        <img src="/study.svg" alt=""/>
+        <img src="/study.svg?v=sky" alt=""/>
         <h2>오늘도 한 칸씩,<br/>함께 쌓는 공부 습관</h2>
       </div>
       <form onSubmit={e => {
