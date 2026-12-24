@@ -1,0 +1,35 @@
+{
+  default_sni 192.0.2.20
+  auto_https disable_redirects
+  servers :3000 {
+    listener_wrappers {
+      http_redirect
+      tls
+    }
+  }
+}
+https://192.0.2.20:3000 {
+  tls internal
+  reverse_proxy security-proxy:8090 {
+    header_up -X-Study-IP
+  }
+}
+
+http://:8080 {
+  @secureTunnel {
+    host study.example.com
+    header X-Forwarded-Proto https
+    header CF-Connecting-IP *
+  }
+  handle @secureTunnel {
+    reverse_proxy security-proxy:8090 {
+      header_up X-Study-IP {http.request.header.CF-Connecting-IP}
+      header_up X-Forwarded-Proto https
+    }
+  }
+  handle {
+    @httpTunnel host study.example.com
+    redir @httpTunnel https://study.example.com{uri} 302
+    redir https://192.0.2.20:3000{uri} 302
+  }
+}

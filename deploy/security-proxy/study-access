@@ -1,0 +1,31 @@
+#!/usr/bin/python3
+"""Summarize StudyManager traffic without printing client addresses by default."""
+import argparse,collections,json,subprocess
+from datetime import datetime
+from zoneinfo import ZoneInfo
+parser=argparse.ArgumentParser()
+parser.add_argument('--since',default='24h')
+parser.add_argument('--events',action='store_true',help='Show recent login, rejection and error records with IP')
+args=parser.parse_args()
+counts=collections.Counter()
+status=collections.Counter()
+ips=set()
+events=collections.deque(maxlen=50)
+tz=ZoneInfo('Asia/Seoul')
+with subprocess.Popen(['docker','logs','--since',args.since,'security-proxy'],stdout=subprocess.PIPE,text=True) as proc:
+    for line in proc.stdout:
+        if not line.startswith('{'): continue
+        try: row=json.loads(line)
+        except ValueError: continue
+        if row.get('site')!='study.example.com': continue
+        event=row['event']
+        counts[event]+=1
+        status[row['status']]+=1
+        ips.add(row['ip'])
+        if args.events and event!='request':
+            stamp=datetime.fromisoformat(row['time']).astimezone(tz)
+            events.append((stamp.strftime('%F %T'),row['ip'],event,row['method'],row['status'],json.dumps(row['path']),row['id']))
+    if proc.wait(): raise SystemExit(1)
+print('KST | requests',sum(counts.values()),'| distinct IPs',len(ips))
+print('status',dict(status),'events',dict(counts))
+for row in events: print(*row)

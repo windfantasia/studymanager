@@ -1,0 +1,22 @@
+services:
+  nginx:
+    image: nginx:stable-alpine
+    container_name: security-proxy
+    restart: unless-stopped
+    ports:
+      - "192.0.2.20:8080:8080"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    networks: [wordpress, study]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+networks:
+  wordpress:
+    external: true
+    name: wordpress-network
+  study:
+    external: true
+    name: studymanager_default

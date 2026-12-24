@@ -1,0 +1,20 @@
+services:
+  lan:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - study
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+  gateway:
+    image: haproxy:3.2-alpine
+    restart: unless-stopped
+    depends_on:
+      - lan
+    ports:
+      - "192.0.2.20:3000:3000"
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+volumes:
+  caddy_data:

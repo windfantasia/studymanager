@@ -1,0 +1,7 @@
+[Unit]
+Description=Run WordPress scheduled jobs inside Docker
+After=docker.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker exec -u www-data -e HTTP_HOST=blog.example.com -e HTTPS=on -w /var/www/html wordpress php -f wp-cron.php
+TimeoutStartSec=10min

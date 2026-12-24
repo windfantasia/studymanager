@@ -28,8 +28,13 @@ docker exec wordpress-db sh -ec 'MYSQL_PWD="$MARIADB_PASSWORD" mariadb-dump --si
 grep -q '^-- Dump completed' wordpress.sql
 docker exec wordpress tar -C /var/www/html -cf - . > wordpress.tar
 docker exec studymanager-lan-1 tar -C /data -cf - . > caddy.tar
-tar -C /docker --exclude=studymanager/data --exclude=studymanager/backups -cf config.tar studymanager wordpress/.env wordpress/docker-compose.yml
+config=(studymanager wordpress/.env wordpress/docker-compose.yml)
 containers=(studymanager-study-1 studymanager-lan-1 studymanager-gateway-1 wordpress wordpress-db)
+if [[ -f /docker/security-proxy/compose.yaml ]]; then
+  config+=(security-proxy)
+  containers+=(security-proxy)
+fi
+tar -C /docker --exclude=studymanager/data --exclude=studymanager/backups -cf config.tar "${config[@]}"
 docker inspect --format '{{.Config.Image}} {{.Image}}' "${containers[@]}" > images.txt
 while read -r tag id; do
   [[ $(docker image inspect -f '{{.Id}}' "$tag") == "$id" ]]
